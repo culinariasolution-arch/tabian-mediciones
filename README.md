@@ -6,5 +6,6 @@ Publicada en https://mediciones.tabian.es
 - `index.html` · la app
 - `config.js` · ID de cliente de Google y URL del Apps Script
 - `apps-script/Codigo.gs` · API que va pegada en la hoja "Mediciones Tabian" (Extensiones > Apps Script)
+- `apps-script/Administracion.gs` · API del apartado ADMIN., pegada en la hoja "Administración Tabian" (unidad Tabian > 03 ADMINISTRACIÓN) e implementada con administracion@tabian.es. Solo la ven las cuentas de `ADMIN_EMAILS` en `config.js`.
 
 Los datos están en la hoja de Google y los PDF en Drive; aquí solo está el código.
