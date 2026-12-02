@@ -1,7 +1,8 @@
 // =====================================================
 //  TABIAN · API del apartado ADMINISTRACIÓN de la app
-//  Va en: hoja "Administración Tabian" (unidad Tabian > 03 ADMINISTRACIÓN)
-//         > Extensiones > Apps Script
+//  Proyecto de Apps Script independiente (script.google.com > Nuevo proyecto),
+//  creado con la cuenta administracion@tabian.es. Lee y escribe la hoja
+//  "Administración Tabian" (unidad Tabian > 03 ADMINISTRACIÓN) por su ID.
 //  Implementar como Aplicación web, CON LA CUENTA administracion@tabian.es:
 //    Ejecutar como: Yo   ·   Quién tiene acceso: Cualquier usuario
 //  (la seguridad la pone la comprobación del token de Google de abajo:
@@ -9,6 +10,7 @@
 //  Borradores, correo y Drive se leen en directo con la cuenta que implementa.
 // =====================================================
 
+const HOJA_ID = '1u2QnBVLlrEG9eDlA32elI27O48ypPm19TPwRa3_30Qw'; // hoja Administración Tabian
 const CLIENT_ID = '237381041487-4k9g42ec2f9n9bh6p4ndgk4mnoo0v3hp.apps.googleusercontent.com';
 const ADMINS = ['administracion@tabian.es'];
 const CARPETA_COMPROBANTES = '10GoMnCXiR1saBKTja_oE3PpYEWaV3Bql';   // 03 ADMINISTRACIÓN / Comprobantes de cobro
@@ -57,7 +59,7 @@ function errAuth_(m) { const e = new Error(m); e.auth = true; return e; }
 
 // ---------- hoja ----------
 function hoja_(clave) {
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PESTANAS[clave]);
+  const sh = SpreadsheetApp.openById(HOJA_ID).getSheetByName(PESTANAS[clave]);
   if (!sh) throw new Error('No existe la pestaña ' + PESTANAS[clave]);
   return sh;
 }
@@ -206,5 +208,5 @@ function autorizar() {
   DriveApp.getFolderById(CARPETA_COMPROBANTES).getName();
   DriveApp.getFolderById(CARPETA_DOCUMENTACION).getName();
   UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=x', { muteHttpExceptions: true });
-  Logger.log('Permisos OK · hoja: ' + SpreadsheetApp.getActiveSpreadsheet().getName());
+  Logger.log('Permisos OK · hoja: ' + SpreadsheetApp.openById(HOJA_ID).getName());
 }
