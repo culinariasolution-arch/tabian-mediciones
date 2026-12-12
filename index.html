@@ -200,6 +200,39 @@
   .adm-quitar.conf{background:#C62828;color:#fff;padding:6px 12px;border-radius:10px}
   .adm-rep{display:inline-block;background:#FFE9C7;color:#8A4B00;font-size:11px;font-weight:800;letter-spacing:.04em;padding:3px 8px;border-radius:999px;margin-top:4px}
   .adm-docs li.con-q{grid-template-columns:22px minmax(0,1fr) auto}
+  .adm-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .adm-top h1{margin:0;font-size:24px}
+  .adm-claude{border:2px solid var(--negro);border-radius:16px;padding:12px;background:#fff;display:grid;gap:8px}
+  .adm-claude label{margin:0}
+  .adm-claude textarea{font-size:16px;min-height:52px;resize:vertical}
+  .adm-claude-pie{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .adm-claude-pie small{color:var(--gris);font-size:12px;line-height:1.3}
+  .adm-msgs{display:grid;gap:6px}
+  .adm-m{display:grid;gap:2px;font-size:13px;border-top:1px solid var(--linea);padding-top:6px}
+  .adm-m .e{font-size:11px;font-weight:800;color:var(--naranja);letter-spacing:.04em}
+  .adm-m.hecho .e{color:var(--ok)}
+  .adm-tab[hidden]{display:none}
+  .adm-m .r{color:var(--gris)}
+  .adm-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .adm-tabs button{border:2px solid var(--linea);background:#fff;border-radius:12px;padding:11px 4px;font:inherit;font-size:14px;font-weight:800;letter-spacing:.04em;color:var(--gris)}
+  .adm-tabs button.on{border-color:var(--negro);color:var(--negro)}
+  .adm-tabs b{color:var(--rojo)}
+  .adm-tab{display:grid;gap:8px}
+  .adm-c{background:#fff;border:1px solid var(--linea);border-left:5px solid var(--naranja);border-radius:12px;padding:12px;display:grid;gap:3px}
+  .adm-c.urge{border-left-color:var(--malo)}
+  .adm-c.fac{border-left-color:var(--rojo)}
+  .adm-c .t{font-weight:700;font-size:15px;line-height:1.3}
+  .adm-c .d{color:var(--gris);font-size:13px}
+  .adm-cb{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .adm-cb .adm-btn,.adm-cb .adm-btn2{padding:9px 14px;font-size:14px;text-decoration:none;color:var(--negro)}
+  .adm-cb .adm-btn{color:#fff}
+  .adm-ficha{background:#fff;border:1px solid var(--linea);border-radius:14px}
+  .adm-ficha summary{display:flex;justify-content:space-between;align-items:center;padding:14px;cursor:pointer;list-style:none}
+  .adm-ficha summary::-webkit-details-marker{display:none}
+  .adm-ficha summary .t{font-weight:800;font-size:16px}
+  .adm-n{background:var(--rojo);color:#fff;border-radius:999px;min-width:26px;text-align:center;padding:2px 8px;font-weight:800;font-size:13px}
+  .adm-fb{display:grid;gap:8px;padding:0 10px 12px}
+  .adm-h2{margin:14px 0 2px}
   .adm-state{font-size:12px;font-weight:800;white-space:nowrap}
   .adm-state.s-tuyo{color:var(--malo)}.adm-state.s-cliente{color:var(--naranja)}.adm-state.s-cerrado{color:var(--ok)}
   .adm-vence{color:var(--malo);font-weight:700}
@@ -349,65 +382,31 @@
   </div>
   <div class="sec" id="secAdm">
     <div class="adm">
-      <div class="adm-head">
-        <p class="adm-brand">TABI<i></i>AN</p>
-        <h1>Administración</h1>
-        <p class="adm-lead" id="admLead">Cargando…</p>
-        <p class="adm-sub">administracion@tabian.es · revisión del correo de lunes a viernes a las 8:40, 14:20 y 19:40</p>
+      <div class="adm-top"><h1>Administración</h1><button class="adm-recargar" id="admRecargar">↻ Actualizar</button></div>
+
+      <form class="adm-claude" id="admMsgForm">
+        <label for="admMsg">DILE A CLAUDE</label>
+        <textarea id="admMsg" rows="2" maxlength="2000" placeholder="Ej. confirming de Renovak hecho, falta cobrar"></textarea>
+        <div class="adm-claude-pie"><small>Lo leo en la siguiente revisión (cada hora, L-V de 8 a 20 h)</small><button type="submit" class="adm-btn" id="admMsgOk">Enviar</button></div>
+        <div class="adm-msgs" id="admMsgs"></div>
+      </form>
+
+      <div class="adm-tabs" id="admTabs">
+        <button type="button" class="on" data-t="admTHoy">HOY<b id="admNHoy"></b></button>
+        <button type="button" data-t="admTCli">CLIENTES</button>
+        <button type="button" data-t="admTAse">ASESORÍA</button>
       </div>
-      <button class="adm-recargar" id="admRecargar">↻ Actualizar</button>
+      <div class="adm-tab" id="admTHoy"><p class="adm-vacio">Cargando…</p></div>
+      <div class="adm-tab" id="admTCli" hidden></div>
+      <div class="adm-tab" id="admTAse" hidden></div>
 
-      <section class="adm-hoy">
-        <h3>Qué tienes que hacer hoy</h3>
-        <div class="adm-list" id="admHoy"></div>
-      </section>
-
-      <div class="adm-kpis">
-        <div class="adm-kpi k1"><div class="l">Te toca a ti</div><div class="n" id="admKHoy">—</div><div class="c">Tareas de la lista de arriba</div></div>
-        <div class="adm-kpi k2"><div class="l">Esperando al cliente</div><div class="n" id="admKCli">—</div><div class="c">Respuestas, confirmaciones y cobros</div></div>
-        <div class="adm-kpi k3"><div class="l">Documentos que faltan</div><div class="n" id="admKFal">—</div><div class="c">Pedidos y sin subir a Drive</div></div>
-      </div>
-
-      <section>
-        <h2>TEMAS ABIERTOS</h2>
-        <p class="adm-legend"><span><i class="adm-dot d-tuyo"></i>Te toca a ti</span><span><i class="adm-dot d-cliente"></i>Esperando al cliente</span><span><i class="adm-dot d-cerrado"></i>Cerrado</span></p>
-        <div class="adm-list" id="admTemas"></div>
-      </section>
-
-      <section>
-        <h2>FACTURAS</h2>
-        <p class="adm-note">Pendiente de cobro: <b id="admFTotal">—</b> en <b id="admFN">—</b> facturas. Cuando te paguen, pulsa «Marcar como cobrada» y sube el comprobante.</p>
-        <div class="adm-list" id="admFacturas"></div>
-        <form class="adm-form" id="admCobro" hidden>
-          <p class="t" id="admCobroTit"></p>
-          <label for="admCobroFecha">FECHA DE COBRO</label><input type="date" id="admCobroFecha" min="2024-01-01" max="2030-12-31" required>
-          <label for="admCobroFile">COMPROBANTE (PDF O FOTO, OPCIONAL)</label><input type="file" id="admCobroFile" accept="application/pdf,image/jpeg,image/png,image/webp">
-          <div class="btns"><button type="submit" class="adm-btn" id="admCobroOk">Guardar como cobrada</button><button type="button" class="adm-btn2" id="admCobroNo">Cancelar</button></div>
-          <p class="adm-msg" id="admCobroMsg"></p>
-        </form>
-      </section>
-
-      <section>
-        <h2>CAPTACIÓN DE CLIENTES</h2>
-        <p class="adm-note">Cada semana busco 3 constructoras que encajen con Tabian y te dejo el correo de presentación en borradores. Tú lo revisas, lo envías y lo marcas aquí.</p>
-        <div class="adm-funnel" id="admEmbudo"></div>
-        <div class="adm-list" id="admPros"></div>
-        <p class="adm-msg" id="admProMsg"></p>
-      </section>
-
-      <section>
-        <h2>DOCUMENTACIÓN MENSUAL POR OBRA</h2>
-        <p class="adm-legend"><span><i class="adm-ico i-ok" style="width:16px;height:16px;font-size:10px">✓</i>Enviado</span><span><i class="adm-ico i-falta" style="width:16px;height:16px;font-size:10px">!</i>Falta, súbelo a Drive</span><span><i class="adm-ico i-pendiente" style="width:16px;height:16px"></i>Aún no toca</span></p>
-        <div class="adm-obras" id="admObras"></div>
-      </section>
-
-      <section class="adm-more">
-        <h2>PARA CONSULTAR</h2>
-        <details><summary>Borradores en Gmail</summary><div><table><thead><tr><th>Para</th><th>Asunto</th><th>Fecha</th></tr></thead><tbody id="admTBorr"></tbody></table><p class="adm-vacio" id="admBorrVacio"></p></div></details>
-        <details><summary>Correo recibido<small>últimos 14 días</small></summary><div><table><thead><tr><th>De</th><th>Asunto</th><th>Fecha</th></tr></thead><tbody id="admTEnt"></tbody></table></div></details>
-        <details><summary>Historial de revisiones</summary><div><div class="adm-list" id="admHist"></div></div></details>
-        <details><summary>Últimos archivos subidos a Drive</summary><div><table><thead><tr><th>Archivo</th><th>Subido</th></tr></thead><tbody id="admTDrive"></tbody></table></div></details>
-      </section>
+      <form class="adm-form" id="admCobro" hidden>
+        <p class="t" id="admCobroTit"></p>
+        <label for="admCobroFecha">FECHA DE COBRO</label><input type="date" id="admCobroFecha" min="2024-01-01" max="2030-12-31" required>
+        <label for="admCobroFile">COMPROBANTE (PDF O FOTO, OPCIONAL)</label><input type="file" id="admCobroFile" accept="application/pdf,image/jpeg,image/png,image/webp">
+        <div class="btns"><button type="submit" class="adm-btn" id="admCobroOk">Guardar como cobrada</button><button type="button" class="adm-btn2" id="admCobroNo">Cancelar</button></div>
+        <p class="adm-msg" id="admCobroMsg"></p>
+      </form>
     </div>
   </div>
   <a class="btn2 btnDossier" href="https://wa.me/?text=Hola%2C%20te%20paso%20el%20dossier%20de%20Tabian%2C%20tabiquer%C3%ADa%20de%20ladrillo%20para%20promotoras%20y%20constructoras%3A%20https%3A//tabian.es/dossier.pdf" target="_blank" rel="noopener">ENVIAR DOSSIER POR WHATSAPP</a>
@@ -1175,106 +1174,117 @@ const aFecha=(f,s)=>{ const d=s?new Date(s):null; return d&&!isNaN(d)?f.format(d
 const aHoyISO=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'});
 const TURNO={tuyo:'Te toca a ti',cliente:'Esperando al cliente',cerrado:'Cerrado'};
 
+// ---------- carga ----------
 async function abrirAdmin(){
   if(!esAdmin()){ irSeccion('secMed'); return; }
   if(ADM.cargando) return; ADM.cargando=true;
-  if(!ADM.datos) $('admLead').textContent='Cargando…';
   const pide=(k,acc)=>admApi(acc).then(v=>{ADM[k]=v;delete ADM.err[k];}).catch(e=>{ADM.err[k]=e&&e.message||String(e);});
   await Promise.all([pide('datos','datos'),pide('borradores','borradores')]);
   ADM.cargando=false; admPintar();
-  await Promise.all([pide('entrada','entrada'),pide('drive','drive')]);
-  admPintarConsulta();
 }
-function admResumen(){
-  const d=ADM.datos||{}, temas=(d.temas||[]), fac=(d.facturas||[]), chk=(d.checklist||[]), borr=(ADM.borradores||[]);
-  const falta=chk.filter(r=>r.estado==='falta');
-  return {
-    hoy: temas.filter(r=>r.turno==='tuyo').length + borr.filter(r=>!r.vacio).length + new Set(falta.map(r=>r.obra+'|'+r.mes)).size,
-    esperando: temas.filter(r=>r.turno==='cliente').length + fac.filter(r=>r.estado!=='cobrada').length,
-    faltan: falta.length
-  };
+const aMananaISO=()=>{ const d=new Date(Date.now()+864e5); return d.toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}); };
+const aCorto=(t,n)=>{ t=String(t||'').replace(/\s+/g,' ').trim(); return t.length>n?t.slice(0,n-1).trimEnd()+'…':t; };
+const aCliente=s=>String(s||'').split(' · ')[0].replace(/\s*\(.*\)\s*$/,'').trim();   // "Renovak · Obra Nadir" → "Renovak"; "Dator Asesoría (Pedro)" → "Dator Asesoría"
+function aGrupo(r){ return String(r.grupo||'').toLowerCase().startsWith('ases')?'ase':'cli'; }
+function aTemasAbiertos(){ return ((ADM.datos||{}).temas||[]).filter(r=>r.turno!=='cerrado'); }
+
+// ---------- tarjeta compacta ----------
+function aCard(o){ // {titulo, sub, cls, botones:[el]}
+  const c=aEl('div','adm-c'+(o.cls?' '+o.cls:'')); c.append(aEl('span','t',o.titulo));
+  if(o.sub) c.append(aEl('span','d',o.sub));
+  if(o.botones&&o.botones.length){ const b=aEl('div','adm-cb'); o.botones.filter(Boolean).forEach(x=>b.append(x)); c.append(b); }
+  return c;
 }
-function admProxima(){ return ((ADM.datos||{}).temas||[]).filter(x=>x.vence&&x.turno!=='cerrado').sort((a,b)=>a.vence.localeCompare(b.vence))[0]; }
-function admTask(titulo,detalle,url,btn){
-  const t=aEl('div','adm-task'), txt=aEl('div');
-  txt.append(aEl('span','t',titulo)); if(detalle) txt.append(aEl('span','d',detalle));
-  t.append(txt); const a=aLink(url,btn,'adm-btn'); if(a) t.append(a); return t;
+function aBoton(txt,cls,fn){ const b=aEl('button',cls||'adm-btn2',txt); b.type='button'; b.onclick=async()=>{ b.disabled=true; try{ await fn(); }catch(e){ const m=e&&e.message||String(e); aviso(/Acción desconocida/.test(m)?'Falta actualizar el Apps Script de Administración':'Error: '+m); b.disabled=false; } }; return b; }
+function aVence(r){ return r.vence?'Antes del '+aFecha(aFmtCorta,r.vence):''; }
+
+// ---------- HOY ----------
+function admHoyItems(){
+  const hoy=aHoyISO(), d=ADM.datos||{}, out=[];
+  aTemasAbiertos().filter(r=>r.turno==='tuyo'&&!(r.aplazado&&r.aplazado>hoy)).forEach(r=>out.push({tipo:'tema',r}));
+  (ADM.borradores||[]).filter(x=>!x.vacio).forEach(r=>out.push({tipo:'borrador',r}));
+  const g={}; (d.checklist||[]).filter(x=>x.estado==='falta').forEach(x=>{ const k=x.obra+' · '+x.mes; (g[k]=g[k]||[]).push(x); });
+  Object.keys(g).forEach(k=>out.push({tipo:'docs',k,docs:g[k]}));
+  return out;
 }
-function admPintar(){
-  if(ADM.err.datos){ $('admLead').textContent='No se ha podido cargar la hoja: '+ADM.err.datos; return; }
-  const d=ADM.datos||{}, k=admResumen(), u=admProxima();
-  // cabecera
-  const p=[]; p.push(k.hoy?`Hoy tienes ${k.hoy} ${k.hoy===1?'tarea':'tareas'}.`:'Hoy no tienes nada pendiente.');
-  if(k.esperando) p.push(`Esperas respuesta en ${k.esperando} ${k.esperando===1?'tema':'temas'}.`);
-  if(u) p.push(`Lo siguiente con fecha: ${u.cliente}, el ${aFecha(aFmtDia,u.vence)}.`);
-  $('admLead').textContent=p.join(' ');
-  $('admKHoy').textContent=k.hoy; $('admKCli').textContent=k.esperando; $('admKFal').textContent=k.faltan;
-  // hoy
-  const hoy=$('admHoy'); hoy.replaceChildren();
-  (d.temas||[]).filter(x=>x.turno==='tuyo').forEach(r=>hoy.append(admTask(r.accion||`${r.cliente}: ${r.asunto}`, r.vence?`Antes del ${aFecha(aFmtDia,r.vence)}`:r.nota, r.enlace,'Abrir correo')));
-  (ADM.borradores||[]).filter(x=>!x.vacio).forEach(r=>hoy.append(admTask(`Revisar y enviar: ${r.asunto}`,`Para ${r.para}`,r.enlace,'Revisar')));
-  const grupos={}; (d.checklist||[]).filter(x=>x.estado==='falta').forEach(x=>{ const g=x.obra+' · '+x.mes; (grupos[g]=grupos[g]||[]).push(x); });
-  Object.keys(grupos).forEach(g=>hoy.append(admTask('Subir a Drive: '+grupos[g].map(x=>x.documento).join(', '),g,grupos[g][0].carpeta,'Abrir carpeta')));
-  if(ADM.err.borradores) hoy.append(aEl('p','adm-vacio','No se han podido leer los borradores de Gmail: '+ADM.err.borradores));
-  if(!hoy.children.length){ const ok=aEl('p','adm-okhoy'); ok.append(aEl('b','','Todo al día. '),document.createTextNode('No tienes nada que enviar ni que subir.'));
-    if(u) ok.append(document.createTextNode(` Lo próximo es ${u.cliente} (${String(u.tipo||'').toLowerCase()}), antes del ${aFecha(aFmtDia,u.vence)}.`)); hoy.append(ok); }
-  admPintarTemas(); admPintarFacturas(); admPintarPros(); admPintarObras(); admPintarConsulta();
-}
-// ---- quitar filas (y avisar de repetidas) ----
-function admRepetida(k,r){ const l=((ADM.datos||{})[k]||[]); return l.filter(x=>String(x.id)===String(r.id)).length>1; }
-function admBotonQuitar(k,r,que){
-  const b=aEl('button','adm-quitar','Quitar'); b.type='button';
-  b.onclick=async()=>{
-    if(!b.classList.contains('conf')){ b.classList.add('conf'); b.textContent='¿Quitar '+que+'?';
-      setTimeout(()=>{ if(!b.disabled){ b.classList.remove('conf'); b.textContent='Quitar'; } },3000); return; }
-    const l=((ADM.datos||{})[k]||[]), n=l.filter(x=>String(x.id)===String(r.id)).indexOf(r);
-    b.disabled=true; b.textContent='Quitando…';
-    try{ await admApi('quitar',{pestana:k,id:r.id,n:Math.max(0,n)});
-      const i=l.indexOf(r); if(i>=0) l.splice(i,1); admPintar(); aviso('Quitado'); }
-    catch(e){ const m=e&&e.message||String(e);
-      aviso(/Acción desconocida/.test(m)?'Falta actualizar el Apps Script de Administración':'Error: '+m);
-      b.disabled=false; b.classList.remove('conf'); b.textContent='Quitar'; }
-  };
-  return b;
-}
-function admMarcaRep(k,r,el){ if(admRepetida(k,r)) el.append(aEl('span','adm-rep','REPETIDO')); }
-function admPintarTemas(){
-  const box=$('admTemas'); box.replaceChildren(); const t=((ADM.datos||{}).temas||[]);
-  if(!t.length){ box.append(aEl('p','adm-vacio','No hay temas abiertos.')); return; }
-  const ord={tuyo:0,cliente:1,cerrado:2};
-  t.slice().sort((a,b)=>(ord[a.turno]??1)-(ord[b.turno]??1)||(a.vence||'9999').localeCompare(b.vence||'9999')).forEach(r=>{
-    const s=TURNO[r.turno]?r.turno:'cliente', it=aEl('div','adm-item s-'+s), top=aEl('div','top');
-    top.append(aEl('span','t',`${r.cliente} · ${r.asunto}`),aEl('span','adm-state s-'+s,TURNO[s])); it.append(top);
-    it.append(aEl('span','d',[r.tipo,r.estado].filter(Boolean).join(' · ')));
-    if(r.vence){ const v=aEl('span','d'); v.append(aEl('span','adm-vence','Fecha límite: '+aFecha(aFmtDia,r.vence))); it.append(v); }
-    if(r.nota) it.append(aEl('span','d',r.nota));
-    admMarcaRep('temas',r,it);
-    const acts=aEl('div','adm-acts'); const a=aLink(r.enlace,'Abrir en Gmail →'); if(a) acts.append(a);
-    acts.append(admBotonQuitar('temas',r,'este tema')); it.append(acts); box.append(it);
+function admPintarHoy(){
+  const box=$('admTHoy'); box.replaceChildren(); const its=admHoyItems();
+  $('admNHoy').textContent=its.length?' '+its.length:'';
+  if(ADM.err.datos){ box.append(aEl('p','adm-vacio','No se ha podido cargar la hoja: '+ADM.err.datos)); return; }
+  if(!its.length){ box.append(aEl('p','adm-okhoy','Todo al día. No tienes nada pendiente.')); }
+  its.forEach(x=>{
+    if(x.tipo==='tema'){ const r=x.r;
+      box.append(aCard({titulo:aCorto(r.accion||r.asunto,70), sub:[aCliente(r.cliente),aVence(r)].filter(Boolean).join(' · '), cls:r.vence&&r.vence<=aHoyISO()?'urge':'',
+        botones:[ aBoton('Hecho','adm-btn',async()=>{ await admApi('hecho',{id:r.id}); r.turno='cerrado'; admPintar(); aviso('Hecho'); }),
+                  aBoton('Mañana','adm-btn2',async()=>{ const m=aMananaISO(); await admApi('aplazar',{id:r.id,hasta:m}); r.aplazado=m; admPintar(); aviso('Pasado a mañana'); }),
+                  aLink(r.enlace,'Abrir','adm-btn2') ]}));
+    } else if(x.tipo==='borrador'){ const r=x.r;
+      box.append(aCard({titulo:'Revisar y enviar: '+aCorto(r.asunto,55), sub:'Para '+aCorto(r.para,40), botones:[aLink(r.enlace,'Abrir borrador','adm-btn')]}));
+    } else {
+      box.append(aCard({titulo:'Subir a Drive: '+aCorto(x.docs.map(d=>d.documento).join(', '),70), sub:aCliente(x.k)+' · '+x.docs[0].mes, botones:[aLink(x.docs[0].carpeta,'Abrir carpeta','adm-btn')]}));
+    }
   });
+  if(ADM.err.borradores) box.append(aEl('p','adm-vacio','No se han podido leer los borradores: '+ADM.err.borradores));
 }
-function admPintarFacturas(){
-  const f=((ADM.datos||{}).facturas||[]), box=$('admFacturas'); box.replaceChildren();
-  const pend=f.filter(r=>r.estado!=='cobrada');
-  $('admFTotal').textContent=aEur.format(pend.reduce((s,r)=>s+(Number(r.importe)||0),0)); $('admFN').textContent=pend.length;
-  if(!f.length){ box.append(aEl('p','adm-vacio','No hay facturas apuntadas todavía.')); return; }
-  f.slice().sort((a,b)=>(a.estado==='cobrada')-(b.estado==='cobrada')||String(b.fecha||'').localeCompare(String(a.fecha||''))).forEach(r=>{
-    const cob=r.estado==='cobrada', it=aEl('div','adm-item adm-fac'+(cob?' cobrada':'')), left=aEl('div');
-    left.append(aEl('span','t',`Factura nº ${r.numero} · ${r.cliente}`));
-    left.append(aEl('span','d',' '+[r.obra,r.fecha?'fecha '+aFecha(aFmtCorta,r.fecha):''].filter(Boolean).join(' · ')));
-    const st=aEl('div'); st.append(aEl('span','adm-state '+(cob?'s-cerrado':'s-cliente'),cob?`Cobrada el ${aFecha(aFmtCorta,r.cobrada_el)}`:'Pendiente de cobro')); left.append(st);
-    it.append(left,aEl('span','imp',aEur.format(Number(r.importe)||0)));
-    const acts=aEl('div','adm-acts');
-    if(!cob){ const b=aEl('button','adm-btn','Marcar como cobrada'); b.type='button'; b.onclick=()=>admAbrirCobro(r); acts.append(b); }
-    if(cob){ const c=aLink(r.comprobante_url,'Ver comprobante →'); acts.append(c||aEl('span','d','Sin comprobante')); }
-    const g=aLink(r.enlace,'Ver correo de la factura →'); if(g) acts.append(g);
-    if(cob){ const b=aEl('button','adm-btn2','Deshacer'); b.type='button'; b.onclick=async()=>{ b.disabled=true;
-      try{ await admApi('deshacer_cobro',{id:r.id}); Object.assign(r,{estado:'pendiente',cobrada_el:'',comprobante_url:'',comprobante_nombre:''}); admPintar(); aviso('Factura marcada como pendiente'); }
-      catch(e){ aviso('Error: '+(e&&e.message||e)); b.disabled=false; } }; acts.append(b); }
-    acts.append(admBotonQuitar('facturas',r,'esta factura')); admMarcaRep('facturas',r,left);
-    it.append(acts); box.append(it);
+
+// ---------- CLIENTES / ASESORÍA ----------
+function admFichas(grupo){
+  const d=ADM.datos||{}, m=new Map(), f=k=>{ if(!m.has(k)) m.set(k,{nombre:k,temas:[],facturas:[],docs:[]}); return m.get(k); };
+  aTemasAbiertos().filter(r=>aGrupo(r)===grupo).forEach(r=>f(aCliente(r.cliente)).temas.push(r));
+  if(grupo==='cli'){
+    (d.facturas||[]).filter(r=>r.estado!=='cobrada').forEach(r=>f(aCliente(r.cliente)).facturas.push(r));
+    (d.checklist||[]).filter(r=>r.estado==='falta').forEach(r=>f(aCliente(r.obra)).docs.push(r));
+  }
+  return [...m.values()].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+}
+function admPintarGrupo(id,grupo){
+  const box=$(id); box.replaceChildren(); const fs=admFichas(grupo);
+  if(!fs.length) box.append(aEl('p','adm-okhoy',grupo==='cli'?'No hay nada abierto con clientes.':'No hay nada abierto con la asesoría.'));
+  fs.forEach(F=>{
+    const n=F.temas.length+F.facturas.length+(F.docs.length?1:0), det=aEl('details','adm-ficha');
+    const sum=aEl('summary'); sum.append(aEl('span','t',F.nombre),aEl('span','adm-n',String(n))); det.append(sum);
+    const cuerpo=aEl('div','adm-fb');
+    F.facturas.forEach(r=>cuerpo.append(aCard({titulo:'Factura nº '+r.numero+' · '+aEur.format(Number(r.importe)||0), sub:'Pendiente de cobro'+(r.obra?' · '+aCorto(r.obra,40):''), cls:'fac',
+      botones:[aBoton('Cobrada','adm-btn',async()=>admAbrirCobro(r)), aLink(r.enlace,'Abrir','adm-btn2')]})));
+    F.temas.forEach(r=>{ const tuyo=r.turno==='tuyo';
+      cuerpo.append(aCard({titulo:aCorto(r.asunto,70), sub:[tuyo?'Te toca a ti':'Esperando respuesta',r.estado,aVence(r)].filter(Boolean).map(x=>aCorto(x,50)).join(' · '), cls:tuyo?'urge':'',
+        botones:[aBoton('Cerrar','adm-btn2',async()=>{ await admApi('hecho',{id:r.id}); r.turno='cerrado'; admPintar(); aviso('Tema cerrado'); }), aLink(r.enlace,'Abrir','adm-btn2')]})); });
+    if(F.docs.length) cuerpo.append(aCard({titulo:'Falta documentación: '+aCorto(F.docs.map(x=>x.documento).join(', '),80), sub:F.docs[0].mes, cls:'urge', botones:[aLink(F.docs[0].carpeta,'Abrir carpeta','adm-btn2')]}));
+    det.append(cuerpo); box.append(det);
   });
+  if(grupo==='cli'){ // posibles clientes (captación viva; lo descartado no sale)
+    const ps=((ADM.datos||{}).prospectos||[]).filter(r=>r.estado==='borrador'||r.estado==='enviado'||r.estado==='respondido');
+    if(ps.length){ box.append(aEl('h2','adm-h2','POSIBLES CLIENTES'));
+      const EST={borrador:'Correo preparado',enviado:'Enviado, sin respuesta',respondido:'Ha respondido'};
+      ps.forEach(r=>{ const bs=[];
+        if(r.estado==='borrador'){ bs.push(aLink(r.enlace_borrador,'Abrir borrador','adm-btn')); bs.push(aBoton('Enviado','adm-btn2',async()=>{ await admApi('prospecto_estado',{id:r.id,estado:'enviado'}); r.estado='enviado'; admPintar(); })); }
+        if(r.estado==='enviado') bs.push(aBoton('Ha respondido','adm-btn2',async()=>{ await admApi('prospecto_estado',{id:r.id,estado:'respondido'}); r.estado='respondido'; admPintar(); }));
+        if(r.estado!=='respondido') bs.push(aBoton('Descartar','adm-btn2',async()=>{ await admApi('prospecto_estado',{id:r.id,estado:'descartado'}); r.estado='descartado'; admPintar(); }));
+        box.append(aCard({titulo:r.empresa||'', sub:[EST[r.estado],aCorto(r.zona,35)].filter(Boolean).join(' · '), botones:bs})); });
+    }
+  }
 }
+
+// ---------- Dile a Claude ----------
+function admPintarMsgs(){
+  const box=$('admMsgs'); box.replaceChildren();
+  const ms=((ADM.datos||{}).mensajes||[]).slice().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
+  const ver=ms.filter(m=>m.estado!=='hecho').concat(ms.filter(m=>m.estado==='hecho').slice(0,2)).slice(0,4);
+  ver.forEach(m=>{ const it=aEl('div','adm-m'+(m.estado==='hecho'?' hecho':'')); it.append(aEl('span','e',m.estado==='hecho'?'✓ Hecho':'Recibido'),aEl('span','x',aCorto(m.texto,90)));
+    if(m.respuesta) it.append(aEl('span','r',aCorto(m.respuesta,140))); box.append(it); });
+}
+$('admMsgForm').onsubmit=async ev=>{ ev.preventDefault(); const t=$('admMsg').value.trim(), b=$('admMsgOk'); if(!t) return;
+  b.disabled=true; b.textContent='Enviando…';
+  try{ const m=await admApi('mensaje',{texto:t}); ADM.datos=ADM.datos||{}; (ADM.datos.mensajes=ADM.datos.mensajes||[]).push(m); $('admMsg').value=''; admPintarMsgs(); aviso('Recibido'); }
+  catch(e){ const m=e&&e.message||String(e); aviso(/Acción desconocida/.test(m)?'Falta actualizar el Apps Script de Administración':'Error: '+m); }
+  b.disabled=false; b.textContent='Enviar'; };
+
+// ---------- pintar todo ----------
+function admPintar(){ admPintarMsgs(); admPintarHoy(); admPintarGrupo('admTCli','cli'); admPintarGrupo('admTAse','ase'); }
+$('admTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ $('admTabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  ['admTHoy','admTCli','admTAse'].forEach(id=>$(id).hidden=id!==b.dataset.t); });
+
+// ---------- cobro de facturas ----------
 function admAbrirCobro(r){
   ADM.cobroId=r.id; $('admCobroTit').textContent=`Factura nº ${r.numero} · ${r.cliente} · ${aEur.format(Number(r.importe)||0)}`;
   $('admCobroFecha').value=aHoyISO(); $('admCobroFile').value=''; $('admCobroMsg').textContent='';
@@ -1303,79 +1313,7 @@ $('admCobro').onsubmit=async ev=>{
   }catch(e){ msg.textContent=e&&e.message||'No se ha podido guardar. Vuelve a intentarlo.'; }
   ok.disabled=false; ok.textContent='Guardar como cobrada';
 };
-const EST={borrador:'Correo preparado',enviado:'Enviado, sin respuesta',respondido:'Ha respondido',descartado:'Descartada'};
-async function admMarcarPro(r,estado,b){
-  b.disabled=true; $('admProMsg').textContent='';
-  try{ await admApi('prospecto_estado',{id:r.id,estado}); r.estado=estado;
-    if(estado==='enviado') r.enviado_el=aHoyISO(); if(estado==='respondido') r.respondido_el=aHoyISO(); admPintarPros(); }
-  catch(e){ $('admProMsg').textContent=e&&e.message||'No se ha podido guardar.'; b.disabled=false; }
-}
-function admPintarPros(){
-  const ps=((ADM.datos||{}).prospectos||[]), emb=$('admEmbudo'), box=$('admPros'); emb.replaceChildren(); box.replaceChildren();
-  [['borrador','por enviar'],['enviado','enviados'],['respondido','han respondido'],['descartado','descartadas']].forEach(([k,l])=>{
-    const ch=aEl('span','adm-chipn'); ch.append(aEl('b','',String(ps.filter(r=>r.estado===k).length)),document.createTextNode(l)); emb.append(ch); });
-  if(!ps.length){ box.append(aEl('p','adm-vacio','Aún no hay empresas. Aparecerán aquí después de la primera búsqueda semanal.')); return; }
-  const sem={}; ps.forEach(r=>{ (sem[r.semana||'']=sem[r.semana||'']||[]).push(r); });
-  const ord={borrador:0,enviado:1,respondido:2,descartado:3};
-  Object.keys(sem).sort((a,b)=>b.localeCompare(a)).forEach(s=>{
-    if(s) box.append(aEl('p','adm-week','SEMANA DEL '+aFecha(aFmtCorta,s).toUpperCase()));
-    sem[s].sort((a,b)=>(ord[a.estado]??0)-(ord[b.estado]??0)).forEach(r=>{
-      const e=EST[r.estado]?r.estado:'borrador', it=aEl('div','adm-item adm-pro e-'+e), top=aEl('div','top');
-      top.append(aEl('span','t',r.empresa||''),aEl('span','adm-state '+(e==='respondido'?'s-cerrado':e==='enviado'?'s-cliente':e==='descartado'?'':'s-tuyo'),EST[e])); it.append(top);
-      it.append(aEl('span','d',[r.tipo,r.zona].filter(Boolean).join(' · ')));
-      if(r.motivo) it.append(aEl('span','',r.motivo));
-      const c=[r.contacto,r.email,r.telefono].filter(Boolean).join(' · '); if(c) it.append(aEl('span','d',c));
-      const acts=aEl('div','adm-acts');
-      const bt=(txt,est)=>{ const b=aEl('button','adm-btn2',txt); b.type='button'; b.onclick=()=>admMarcarPro(r,est,b); acts.append(b); };
-      if(e==='borrador'){ const a=aLink(r.enlace_borrador,'Abrir borrador','adm-btn'); if(a) acts.append(a); bt('Ya lo he enviado','enviado'); }
-      if(e==='enviado') bt('Ha respondido','respondido');
-      if(e!=='descartado'&&e!=='respondido') bt('Descartar','descartado');
-      if(e==='descartado') bt('Recuperar','borrador');
-      const w=aLink(r.web,'Ver web →'); if(w) acts.append(w);
-      acts.append(admBotonQuitar('prospectos',r,'esta empresa')); admMarcaRep('prospectos',r,it);
-      it.append(acts); box.append(it);
-    });
-  });
-}
-function admPintarObras(){
-  const box=$('admObras'); box.replaceChildren(); const chk=((ADM.datos||{}).checklist||[]);
-  if(!chk.length){ box.append(aEl('p','adm-vacio','No hay documentación apuntada.')); return; }
-  const grupos=new Map(); chk.forEach(r=>{ const g=r.obra+'||'+r.mes; if(!grupos.has(g)) grupos.set(g,[]); grupos.get(g).push(r); });
-  grupos.forEach(docs=>{
-    const {obra,mes}=docs[0], card=aEl('div','adm-card'), top=aEl('div','top');
-    const ok=docs.filter(x=>x.estado==='ok').length, falta=docs.filter(x=>x.estado==='falta').length;
-    top.append(aEl('h3','',mes),aEl('span','adm-badge '+(ok===docs.length?'b-ok':falta?'b-falta':''),ok===docs.length?'Completa y enviada':falta?`Faltan ${falta}`:'Aún no toca'));
-    card.append(top,aEl('p','m',`${obra} · ${ok} de ${docs.length} documentos`));
-    const ul=aEl('ul','adm-docs');
-    docs.forEach(x=>{ const li=aEl('li'); li.append(aEl('i','adm-ico i-'+x.estado,x.estado==='ok'?'✓':x.estado==='falta'?'!':''));
-      const t=aEl('div'); t.append(aEl('span','',x.documento),aEl('small','',x.detalle||'')); admMarcaRep('checklist',x,t); li.append(t);
-      li.classList.add('con-q'); li.append(admBotonQuitar('checklist',x,'este documento')); ul.append(li); });
-    card.append(ul);
-    const a=aLink(docs[0].carpeta,'Abrir carpeta en Drive →'); if(a){ a.style.cssText='display:inline-block;margin-top:10px;font-size:13px;font-weight:700'; card.append(a); }
-    box.append(card);
-  });
-}
-function admTabla(id,filas,cols,err){
-  const tb=$(id); tb.replaceChildren();
-  if(err){ const tr=aEl('tr'), td=aEl('td','adm-vacio','No se ha podido cargar: '+err); td.colSpan=cols.length; tr.append(td); tb.append(tr); return; }
-  if(!filas){ const tr=aEl('tr'), td=aEl('td','adm-vacio','Cargando…'); td.colSpan=cols.length; tr.append(td); tb.append(tr); return; }
-  filas.slice(0,15).forEach(r=>{ const tr=aEl('tr');
-    cols.forEach(c=>{ const td=aEl('td',c.f?'f':'');
-      if(c.f) td.textContent=aFecha(aFmtHora,r[c.k]); else if(c.link){ td.append(aLink(r.enlace,r[c.k])||document.createTextNode(r[c.k])); } else td.textContent=r[c.k]||'';
-      tr.append(td); }); tb.append(tr); });
-}
-function admPintarConsulta(){
-  const borr=ADM.borradores&&ADM.borradores.filter(r=>!r.vacio);
-  admTabla('admTBorr',borr,[{k:'para'},{k:'asunto',link:1},{k:'fecha',f:1}],ADM.err.borradores);
-  const real=borr?borr.length:0, vac=ADM.borradores?ADM.borradores.length-real:0;
-  $('admBorrVacio').textContent=ADM.borradores?((real?'':'No hay borradores pendientes de enviar.')+(vac?` Hay ${vac} borrador${vac>1?'es':''} vacío${vac>1?'s':''} (solo con la firma) que puedes borrar.`:'')):'';
-  admTabla('admTEnt',ADM.entrada,[{k:'de'},{k:'asunto',link:1},{k:'fecha',f:1}],ADM.err.entrada);
-  admTabla('admTDrive',ADM.drive,[{k:'titulo',link:1},{k:'subido',f:1}],ADM.err.drive);
-  const h=$('admHist'); h.replaceChildren();
-  ((ADM.datos||{}).revisiones||[]).slice().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).slice(0,15).forEach(r=>{
-    const it=aEl('div','adm-item'); it.append(aEl('span','d',aFecha(aFmtHora,r.fecha)),aEl('span','',r.resumen)); h.append(it); });
-}
-$('admRecargar').onclick=()=>{ ADM.entrada=ADM.drive=null; abrirAdmin(); };
+$('admRecargar').onclick=()=>abrirAdmin();
 admRefrescarTab();
 </script>
 </body>

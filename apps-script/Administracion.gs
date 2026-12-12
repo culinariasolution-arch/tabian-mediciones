@@ -16,7 +16,7 @@ const ADMINS = ['administracion@tabian.es'];
 const CARPETA_COMPROBANTES = '10GoMnCXiR1saBKTja_oE3PpYEWaV3Bql';   // 03 ADMINISTRACIÓN / Comprobantes de cobro
 const CARPETA_DOCUMENTACION = '1oIWlavJoASGM8sZq_-cV362hPFB2A8H0';  // TABIAN - Documentación (Claude)
 const CUENTA = 'administracion@tabian.es';
-const PESTANAS = { checklist: 'Documentación', temas: 'Temas', facturas: 'Facturas', prospectos: 'Captación', revisiones: 'Historial' };
+const PESTANAS = { checklist: 'Documentación', temas: 'Temas', facturas: 'Facturas', prospectos: 'Captación', revisiones: 'Historial', mensajes: 'Mensajes' };
 const ESTADOS_PROSPECTO = ['borrador', 'enviado', 'respondido', 'descartado'];
 const MAX_COMPROBANTE = 10 * 1024 * 1024; // 10 MB
 
@@ -183,6 +183,32 @@ function ejecutar_(accion, d, usuario) {
           throw new Error('No encuentro esa factura');
         return { ok: true };
       });
+
+    // ---- bandeja HOY ----
+    case 'hecho':
+      return conBloqueo_(() => {
+        if (!actualizarFila_('temas', d.id, { turno: 'cerrado', aplazado: '' })) throw new Error('No encuentro ese tema');
+        return { ok: true };
+      });
+
+    case 'aplazar':
+      if (!fechaValida_(d.hasta)) throw new Error('Fecha no válida');
+      return conBloqueo_(() => {
+        if (!actualizarFila_('temas', d.id, { aplazado: d.hasta })) throw new Error('No encuentro ese tema');
+        return { ok: true };
+      });
+
+    // ---- "Dile a Claude": se guarda y Claude lo atiende en su siguiente revisión ----
+    case 'mensaje': {
+      let texto = String(d.texto || '').trim();
+      if (/^[=+\-@]/.test(texto)) texto = "'" + texto; // que la hoja no lo tome como fórmula
+      if (!texto) throw new Error('Escribe algo');
+      if (texto.length > 2000) throw new Error('Mensaje demasiado largo');
+      const id = 'm-' + Utilities.formatDate(new Date(), 'Europe/Madrid', 'yyyyMMdd-HHmmss');
+      const fecha = new Date().toISOString();
+      conBloqueo_(() => hoja_('mensajes').appendRow([id, fecha, texto, 'recibido', '', '']));
+      return { id: id, fecha: fecha, texto: String(d.texto || '').trim(), estado: 'recibido', respuesta: '' };
+    }
 
     // Quitar una fila (temas, facturas, captación o documentación). Se guarda una copia en la pestaña "Papelera".
     case 'quitar': {
