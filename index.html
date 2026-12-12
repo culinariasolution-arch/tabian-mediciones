@@ -196,6 +196,10 @@
   .adm-item .t{font-weight:700;font-size:15px}
   .adm-item .d{color:var(--gris);font-size:13px;overflow-wrap:anywhere}
   .adm-item a{font-size:13px;font-weight:700}
+  .adm-quitar{background:none;border:0;color:#C62828;font:inherit;font-size:13px;font-weight:700;padding:6px 0;cursor:pointer;margin-left:auto}
+  .adm-quitar.conf{background:#C62828;color:#fff;padding:6px 12px;border-radius:10px}
+  .adm-rep{display:inline-block;background:#FFE9C7;color:#8A4B00;font-size:11px;font-weight:800;letter-spacing:.04em;padding:3px 8px;border-radius:999px;margin-top:4px}
+  .adm-docs li.con-q{grid-template-columns:22px minmax(0,1fr) auto}
   .adm-state{font-size:12px;font-weight:800;white-space:nowrap}
   .adm-state.s-tuyo{color:var(--malo)}.adm-state.s-cliente{color:var(--naranja)}.adm-state.s-cerrado{color:var(--ok)}
   .adm-vence{color:var(--malo);font-weight:700}
@@ -1216,6 +1220,24 @@ function admPintar(){
     if(u) ok.append(document.createTextNode(` Lo próximo es ${u.cliente} (${String(u.tipo||'').toLowerCase()}), antes del ${aFecha(aFmtDia,u.vence)}.`)); hoy.append(ok); }
   admPintarTemas(); admPintarFacturas(); admPintarPros(); admPintarObras(); admPintarConsulta();
 }
+// ---- quitar filas (y avisar de repetidas) ----
+function admRepetida(k,r){ const l=((ADM.datos||{})[k]||[]); return l.filter(x=>String(x.id)===String(r.id)).length>1; }
+function admBotonQuitar(k,r,que){
+  const b=aEl('button','adm-quitar','Quitar'); b.type='button';
+  b.onclick=async()=>{
+    if(!b.classList.contains('conf')){ b.classList.add('conf'); b.textContent='¿Quitar '+que+'?';
+      setTimeout(()=>{ if(!b.disabled){ b.classList.remove('conf'); b.textContent='Quitar'; } },3000); return; }
+    const l=((ADM.datos||{})[k]||[]), n=l.filter(x=>String(x.id)===String(r.id)).indexOf(r);
+    b.disabled=true; b.textContent='Quitando…';
+    try{ await admApi('quitar',{pestana:k,id:r.id,n:Math.max(0,n)});
+      const i=l.indexOf(r); if(i>=0) l.splice(i,1); admPintar(); aviso('Quitado'); }
+    catch(e){ const m=e&&e.message||String(e);
+      aviso(/Acción desconocida/.test(m)?'Falta actualizar el Apps Script de Administración':'Error: '+m);
+      b.disabled=false; b.classList.remove('conf'); b.textContent='Quitar'; }
+  };
+  return b;
+}
+function admMarcaRep(k,r,el){ if(admRepetida(k,r)) el.append(aEl('span','adm-rep','REPETIDO')); }
 function admPintarTemas(){
   const box=$('admTemas'); box.replaceChildren(); const t=((ADM.datos||{}).temas||[]);
   if(!t.length){ box.append(aEl('p','adm-vacio','No hay temas abiertos.')); return; }
@@ -1226,7 +1248,9 @@ function admPintarTemas(){
     it.append(aEl('span','d',[r.tipo,r.estado].filter(Boolean).join(' · ')));
     if(r.vence){ const v=aEl('span','d'); v.append(aEl('span','adm-vence','Fecha límite: '+aFecha(aFmtDia,r.vence))); it.append(v); }
     if(r.nota) it.append(aEl('span','d',r.nota));
-    const a=aLink(r.enlace,'Abrir en Gmail →'); if(a) it.append(a); box.append(it);
+    admMarcaRep('temas',r,it);
+    const acts=aEl('div','adm-acts'); const a=aLink(r.enlace,'Abrir en Gmail →'); if(a) acts.append(a);
+    acts.append(admBotonQuitar('temas',r,'este tema')); it.append(acts); box.append(it);
   });
 }
 function admPintarFacturas(){
@@ -1247,6 +1271,7 @@ function admPintarFacturas(){
     if(cob){ const b=aEl('button','adm-btn2','Deshacer'); b.type='button'; b.onclick=async()=>{ b.disabled=true;
       try{ await admApi('deshacer_cobro',{id:r.id}); Object.assign(r,{estado:'pendiente',cobrada_el:'',comprobante_url:'',comprobante_nombre:''}); admPintar(); aviso('Factura marcada como pendiente'); }
       catch(e){ aviso('Error: '+(e&&e.message||e)); b.disabled=false; } }; acts.append(b); }
+    acts.append(admBotonQuitar('facturas',r,'esta factura')); admMarcaRep('facturas',r,left);
     it.append(acts); box.append(it);
   });
 }
@@ -1307,6 +1332,7 @@ function admPintarPros(){
       if(e!=='descartado'&&e!=='respondido') bt('Descartar','descartado');
       if(e==='descartado') bt('Recuperar','borrador');
       const w=aLink(r.web,'Ver web →'); if(w) acts.append(w);
+      acts.append(admBotonQuitar('prospectos',r,'esta empresa')); admMarcaRep('prospectos',r,it);
       it.append(acts); box.append(it);
     });
   });
@@ -1322,7 +1348,8 @@ function admPintarObras(){
     card.append(top,aEl('p','m',`${obra} · ${ok} de ${docs.length} documentos`));
     const ul=aEl('ul','adm-docs');
     docs.forEach(x=>{ const li=aEl('li'); li.append(aEl('i','adm-ico i-'+x.estado,x.estado==='ok'?'✓':x.estado==='falta'?'!':''));
-      const t=aEl('div'); t.append(aEl('span','',x.documento),aEl('small','',x.detalle||'')); li.append(t); ul.append(li); });
+      const t=aEl('div'); t.append(aEl('span','',x.documento),aEl('small','',x.detalle||'')); admMarcaRep('checklist',x,t); li.append(t);
+      li.classList.add('con-q'); li.append(admBotonQuitar('checklist',x,'este documento')); ul.append(li); });
     card.append(ul);
     const a=aLink(docs[0].carpeta,'Abrir carpeta en Drive →'); if(a){ a.style.cssText='display:inline-block;margin-top:10px;font-size:13px;font-weight:700'; card.append(a); }
     box.append(card);

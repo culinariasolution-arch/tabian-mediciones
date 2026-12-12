@@ -184,6 +184,32 @@ function ejecutar_(accion, d, usuario) {
         return { ok: true };
       });
 
+    // Quitar una fila (temas, facturas, captación o documentación). Se guarda una copia en la pestaña "Papelera".
+    case 'quitar': {
+      const QUITABLES = ['temas', 'facturas', 'prospectos', 'checklist'];
+      if (QUITABLES.indexOf(d.pestana) < 0) throw new Error('No se puede quitar de ahí');
+      const n = Math.max(0, parseInt(d.n, 10) || 0); // si hay repetidas con el mismo id, cuál de ellas (0 = la primera)
+      return conBloqueo_(() => {
+        const sh = hoja_(d.pestana);
+        const vals = sh.getDataRange().getDisplayValues();
+        const cab = vals[0].map(String);
+        let vistas = 0;
+        for (let i = 1; i < vals.length; i++) {
+          if (String(vals[i][0]) !== String(d.id)) continue;
+          if (vistas++ < n) continue;
+          const fila = {}; cab.forEach((c, j) => { if (c) fila[c] = vals[i][j]; });
+          const ss = SpreadsheetApp.openById(HOJA_ID);
+          const pap = ss.getSheetByName('Papelera') || (function () {
+            const p = ss.insertSheet('Papelera'); p.appendRow(['quitado_el', 'pestana', 'id', 'datos']); p.setFrozenRows(1); return p; })();
+          pap.appendRow([new Date().toISOString(), PESTANAS[d.pestana], String(d.id), JSON.stringify(fila)]);
+          sh.deleteRow(i + 1);
+          SpreadsheetApp.flush();
+          return { ok: true };
+        }
+        throw new Error('No lo encuentro (puede que ya estuviera quitado). Pulsa Actualizar.');
+      });
+    }
+
     case 'prospecto_estado': {
       if (ESTADOS_PROSPECTO.indexOf(d.estado) < 0) throw new Error('Estado no válido');
       const c = { estado: d.estado };
