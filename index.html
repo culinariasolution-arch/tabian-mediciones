@@ -137,6 +137,10 @@
   input[type=date]{-webkit-appearance:none;appearance:none;min-height:54px}
   .ob{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid var(--linea);border-radius:14px;padding:14px;margin-bottom:10px;color:var(--negro)}
   .ob b{font-size:17px}.ob small{display:block;color:var(--gris);font-size:13px;margin-top:3px}
+  .obBorrar{width:100%;margin-top:34px;padding:14px;font-size:15px;font-weight:800;letter-spacing:.05em;border:2px solid #C62828;border-radius:14px;background:#fff;color:#C62828}
+  .obConf{margin-top:14px;padding:16px;border:2px solid #C62828;border-radius:14px;background:#FFF5F5}
+  .obConf p{margin:8px 0 0;font-size:14px;color:#444}
+  .obBorrarSi{width:100%;margin-top:14px;padding:16px;font-size:17px;font-weight:800;letter-spacing:.05em;border:0;border-radius:14px;background:#C62828;color:#fff}
   .chipE{padding:5px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.05em;white-space:nowrap}
   .eCurso{background:#e3f5ea;color:#1f9d55}.eTerm{background:#ececee;color:#8a8a8f}
   .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
@@ -329,6 +333,14 @@
       <h2>ACTAS FIRMADAS</h2><div id="obActas"></div>
       <h2>OFERTAS</h2><div id="obOfertas"></div>
       <h2>PARTES DE HORAS</h2><div id="obPartes"></div>
+      <button class="obBorrar" id="obBorrar">BORRAR OBRA</button>
+      <div class="obConf" id="obConf" style="display:none">
+        <b>¿Borrar esta obra para siempre?</b>
+        <p id="obConfTxt"></p>
+        <p>No se puede deshacer. Los PDF guardados en Drive y las ofertas no se tocan.</p>
+        <button class="obBorrarSi" id="obBorrarSi">SÍ, BORRAR</button>
+        <button class="btn2" id="obBorrarNo" style="margin-top:10px">CANCELAR</button>
+      </div>
     </div>
   </div>
   <div class="sec" id="secAdm">
@@ -920,7 +932,7 @@ function pintarObrasPartes(sel){
   $('pObraNueva').style.display=s.value==='__nueva'?'block':'none';
 }
 async function leerPartes(){ pFilas=(await tool('get_values',{range:'Partes!A2:J'})).values||[]; const an=String(new Date().getFullYear());
-  pNum=an+'-'+String(pFilas.filter(r=>String(r[0]||'').startsWith(an)).length+1).padStart(3,'0'); }
+  pNum=an+'-'+String(pFilas.reduce((m,r)=>{ const x=String(r[0]||''); return x.startsWith(an+'-')?Math.max(m,parseInt(x.slice(an.length+1))||0):m; },0)+1).padStart(3,'0'); }
 function pintarHistorial(){
   const o=pObraAct(), ls=pFilas.filter(r=>String(r[2])===o&&r[0]);
   if(!o){$('pHist').innerHTML='<div class="vacio">Elige una obra para ver sus partes</div>';return;}
@@ -1077,6 +1089,7 @@ function enlace(url,titulo,sub,dcha){ const a=document.createElement(url?'a':'di
   a.innerHTML=`<div><b></b><small></small></div><span class="v">${dcha||''}${url?' · Ver PDF':''}</span>`; a.querySelector('b').textContent=titulo; a.querySelector('small').textContent=sub; return a; }
 function pintarFicha(o){
   obActual=o; window.scrollTo(0,0); $('obLista').style.display='none'; $('obFicha').style.display='block';
+  $('obConf').style.display='none'; $('obBorrar').style.display='block';
   const d=obrasData[o]||{}; $('obNombre').textContent=o;
   $('obCliente').value=d.cliente||''; $('obEnc').value=d.enc||''; $('obCargo').value=d.cargo||''; $('obNotas').value=d.notas||''; obEstadoSel=d.estado||'En curso'; pintarEstado();
   $('obM2').textContent=fmt(m2Obra(o))+' m²'; $('obH').textContent=horasTxt(horasObra(o));
@@ -1094,6 +1107,34 @@ $('obGuardar').onclick=async()=>{ const b=$('obGuardar'); b.disabled=true; b.tex
   try{ await guardarObra(obActual,{cliente:$('obCliente').value.trim(),enc:$('obEnc').value.trim(),cargo:$('obCargo').value.trim(),estado:obEstadoSel,notas:$('obNotas').value.trim()}); aviso('Datos de la obra guardados'); pintarFicha(obActual); }
   catch(e){ aviso('Error: '+(e&&e.message||e)); }
   b.disabled=false; b.textContent='GUARDAR DATOS'; };
+// ---------- borrar obra (medidas, partes, actas y ficha) ----------
+function filasDeObra(o){ return {Registro:filas.map((r,i)=>String(r[2]||'')===o?i:-1).filter(i=>i>=0),
+  Partes:pFilas.map((r,i)=>String(r[2]||'')===o?i:-1).filter(i=>i>=0),
+  Actas:obActas.map((r,i)=>String(r[1]||'')===o?i:-1).filter(i=>i>=0),
+  Obras:obFilas.map((r,i)=>String(r[0]||'')===o?i:-1).filter(i=>i>=0)}; }
+async function borrarObra(o){
+  await Promise.all([leerFilas(),leerPartes(),cargarObrasData(),(async()=>{obActas=(await tool('get_values',{range:'Actas!A2:I'})).values||[];})()]);
+  const f=filasDeObra(o);
+  for(const hoja of ['Registro','Partes','Actas','Obras']){
+    // de abajo arriba, para que no se muevan las filas que quedan por borrar
+    for(const i of f[hoja].slice().sort((a,b)=>b-a)){
+      const marca='BORRAR-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
+      await tool('update_values',{range:hoja+'!A'+(i+2),values:[[marca]]});
+      const r=await api_('borrar_fila',{hoja,id:marca});
+      if(!r||!r.borrada) throw new Error('No se pudo borrar una fila de '+hoja);
+    }
+  }
+  obrasLista=obrasLista.filter(x=>x!==o); if(leer('obra')===o) guardar('obra','');
+  try{ pintarObras(leer('obra')); }catch(e){}
+}
+$('obBorrar').onclick=()=>{ const o=obActual, f=filasDeObra(o);
+  $('obConfTxt').textContent='Se borrarán de «'+o+'»: '+f.Registro.length+' medidas, '+f.Partes.length+' partes de horas, '+f.Actas.length+' actas y los datos de la obra.';
+  $('obBorrar').style.display='none'; $('obConf').style.display='block'; $('obConf').scrollIntoView({behavior:'smooth',block:'center'}); };
+$('obBorrarNo').onclick=()=>{ $('obConf').style.display='none'; $('obBorrar').style.display='block'; };
+$('obBorrarSi').onclick=async()=>{ const b=$('obBorrarSi'), o=obActual; b.disabled=true; b.textContent='BORRANDO…';
+  try{ await borrarObra(o); aviso('Obra borrada'); obActual=''; $('obConf').style.display='none'; $('obBorrar').style.display='block'; await abrirObras(); window.scrollTo(0,0); }
+  catch(e){ aviso('Error: '+(e&&e.message||e)); }
+  b.disabled=false; b.textContent='SÍ, BORRAR'; };
 function irSeccion(s){ document.querySelector('.secTabs button[data-s="'+s+'"]').click(); window.scrollTo(0,0); }
 $('obMedir').onclick=()=>{ irSeccion('secMed'); if(!obrasLista.includes(obActual)) obrasLista.push(obActual); pintarObras(obActual); };
 $('obParte').onclick=async()=>{ irSeccion('secPar'); setTimeout(()=>{ pintarObrasPartes(obActual); pintarHistorial(); },50); };
