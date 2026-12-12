@@ -275,6 +275,8 @@
   .adm td.f{white-space:nowrap;color:var(--gris)}
   .adm-vacio{color:var(--gris);font-size:13px;margin:6px 0 0}
   .adm-recargar{border:0;background:none;color:var(--gris);font:inherit;font-size:13px;font-weight:700;padding:4px 0;cursor:pointer;justify-self:end}
+  .certInfo{margin:8px 0 0;font-size:13px;color:var(--gris);font-weight:600}
+  .certInfo.cerrada{color:var(--ok)}
   .btnDossier{display:block;text-align:center;text-decoration:none;margin-top:30px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -291,7 +293,14 @@
   <select id="selObra"><option value="">Cargando obras…</option></select>
   <input id="obra" placeholder="Nombre de la obra nueva" autocomplete="off" style="display:none;margin-top:8px">
 
-  <div class="total"><small>TOTAL OBRA</small><b id="total">0,00 m²</b></div>
+  <div id="certBox" style="display:none">
+    <label for="selCert" style="margin-top:14px">CERTIFICACIÓN</label>
+    <select id="selCert"></select>
+    <div id="certNueva" style="display:none;margin-top:8px"><div class="dos"><input type="month" id="certMes"><button class="btn2" id="certCrear" style="margin:0;padding:12px">CREAR</button></div></div>
+    <p class="certInfo" id="certInfo"></p>
+  </div>
+
+  <div class="total"><small id="totalTit">TOTAL OBRA</small><b id="total">0,00 m²</b></div>
 
   <label>TIPO</label>
   <div class="chips" id="tipos"></div>
@@ -539,14 +548,14 @@ async function compartir(blob,nombre){
   catch(e){ if(e&&e.name==='AbortError') return; }
   const u=URL.createObjectURL(blob), a=document.createElement('a'); a.href=u; a.download=nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000);
 }
-async function leerFilas(){ const v=(await tool('get_values',{spreadsheetId:SS,range:'Registro!A2:K'})).values||[]; filas=v; return v; }
-function lineasDe(o){ return filas.map((r,i)=>({id:String(r[0]||''),obra:String(r[2]||''),tipo:r[3]||'',zona:r[4]||'',largo:num(r[5]),ancho:num(r[6]),m2:num(r[7]),desc:num(r[9]||0)||0,huecos:(()=>{try{return JSON.parse(r[10]||'[]')}catch(e){return []}})()})).filter(l=>l.obra===o&&l.id).reverse(); }
+async function leerFilas(){ const v=(await tool('get_values',{spreadsheetId:SS,range:'Registro!A2:L'})).values||[]; filas=v; return v; }
+function lineasDe(o,c){ if(c===undefined) c=certAct; return filas.map((r,i)=>({id:String(r[0]||''),obra:String(r[2]||''),cert:String(r[11]||''),tipo:r[3]||'',zona:r[4]||'',largo:num(r[5]),ancho:num(r[6]),m2:num(r[7]),desc:num(r[9]||0)||0,huecos:(()=>{try{return JSON.parse(r[10]||'[]')}catch(e){return []}})()})).filter(l=>l.obra===o&&l.id&&(c===null||l.cert===c)).reverse(); }
 const api={
   getInicio: async()=>{ const t=(await tool('get_values',{spreadsheetId:SS,range:'Tipos!A2:C50'})).values||[]; tiposData=t.filter(r=>String(r[0]||'').trim()).map(r=>({nombre:String(r[0]).trim(),unidad:r[1]||'m²',precio:num(r[2]||'')})); await leerFilas();
     return {tipos:t.map(r=>String(r[0]).trim()).filter(Boolean), obras:[...new Set(filas.map(r=>String(r[2]||'')).filter(Boolean).reverse())], zonas:[...new Set(filas.map(r=>String(r[4]||'')).filter(Boolean).reverse())].slice(0,40)}; },
   getLineas: async o=>{ await leerFilas(); return lineasDe(o); },
   addLinea: async d=>{ const id=(crypto.randomUUID?crypto.randomUUID():String(Date.now())); const f=new Date(); const fecha=f.getFullYear()+'-'+String(f.getMonth()+1).padStart(2,'0')+'-'+String(f.getDate()).padStart(2,'0');
-    await leerFilas(); const fila=filas.length+2; await tool('update_values',{spreadsheetId:SS,range:'Registro!A'+fila+':K'+fila,values:[[id,fecha,d.obra,d.tipo,(d.zona||'').trim(),d.largo,d.ancho,netoDe(d),d.huecos.map(txtHueco).join(' | '),descDe(d.huecos),JSON.stringify(d.huecos)]]});
+    await leerFilas(); const fila=filas.length+2; await tool('update_values',{spreadsheetId:SS,range:'Registro!A'+fila+':L'+fila,values:[[id,fecha,d.obra,d.tipo,(d.zona||'').trim(),d.largo,d.ancho,netoDe(d),d.huecos.map(txtHueco).join(' | '),descDe(d.huecos),JSON.stringify(d.huecos),d.cert||'']]});
     await leerFilas(); return lineasDe(d.obra); },
   borrarLinea: async(id,o)=>{ await leerFilas(); const i=filas.findIndex(r=>String(r[0])===id); if(i<0) return lineasDe(o);
     await api_('borrar_fila',{hoja:'Registro',id});
@@ -591,11 +600,12 @@ function pintarLineas(ls){
   $('total').textContent = fmt(total)+' m²';
   const por = {}; ls.forEach(l=>por[l.tipo]=(por[l.tipo]||0)+l.m2);
   $('resumen').innerHTML = Object.keys(por).map(t=>`<div>${t}<b>${fmt(por[t])} m²</b></div>`).join('');
-  $('lineas').innerHTML = ls.length ? '' : '<div class="vacio">Todavía no hay medidas en esta obra</div>';
+  $('lineas').innerHTML = ls.length ? '' : '<div class="vacio">'+(certAct?'Todavía no hay medidas en esta certificación':'Todavía no hay medidas en esta obra')+'</div>';
   ls.forEach(l=>{
     const d=document.createElement('div'); d.className='linea';
     d.innerHTML=`<div class="info"><div class="t"></div><div class="z"></div><div class="m">${fmt(l.largo)} × ${fmt(l.ancho)}${l.desc>0?' = '+fmt(r2(l.largo*l.ancho)):''}</div>${l.desc>0?`<div class="h">− huecos ${fmt(l.desc)} m²</div>`:''}</div><div class="v">${fmt(l.m2)} m²</div><button aria-label="Borrar">✕</button>`;
     d.querySelector('.t').textContent=l.tipo; d.querySelector('.z').textContent=l.zona||'—';
+    if(certCerrada()) d.querySelector('button').style.visibility='hidden';
     d.querySelector('button').onclick=()=>{
       const bt=d.querySelector('button'); if(!bt.dataset.ok){bt.dataset.ok=1;bt.textContent='¿Borrar?';bt.style.color='#FF4200';bt.style.fontSize='14px';setTimeout(()=>{bt.dataset.ok='';bt.textContent='✕';bt.style.color='';bt.style.fontSize='';},2500);return;}
       llamar('borrarLinea',[l.id,$('obra').value.trim()],r=>{pintarLineas(r);aviso('Línea borrada');});
@@ -603,20 +613,64 @@ function pintarLineas(ls){
     $('lineas').appendChild(d);
   });
 }
+// ---------- certificaciones (una por mes) ----------
+const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+let certAct='', actasMed=[], certsNuevas={};
+const certClave=c=>{ const m=String(c).match(/^(\S+)\s+(\d{4})$/); if(!m) return c?1:0; const i=MESES.indexOf(m[1]); return Number(m[2])*12+(i<0?0:i)+2; };
+const certDeMes=v=>{ const [y,m]=String(v).split('-'); return MESES[Number(m)-1]+' '+y; };
+const mesDeCert=c=>{ const k=certClave(c)-2; if(k<0) return ''; const y=Math.floor(k/12), m=k%12+1; return y+'-'+String(m).padStart(2,'0'); };
+async function leerActasMed(){ try{ actasMed=(await tool('get_values',{range:'Actas!A2:J'})).values||[]; }catch(e){ actasMed=[]; } }
+function certsDe(o){ const s=new Set(); filas.forEach(r=>{ if(String(r[2]||'')===o) s.add(String(r[11]||'')); });
+  actasMed.forEach(r=>{ if(String(r[1]||'')===o&&r[9]) s.add(String(r[9])); }); (certsNuevas[o]||[]).forEach(c=>s.add(c));
+  return [...s].sort((a,b)=>certClave(a)-certClave(b)); }
+function actaDe(o,c){ return actasMed.filter(r=>String(r[1]||'')===o&&String(r[9]||'')===c&&c).pop(); }
+function certCerrada(){ return !!actaDe($('obra').value.trim(),certAct); }
+function pintarCerts(o){
+  const box=$('certBox'), s=$('selCert'); if(!o){ box.style.display='none'; certAct=''; return; }
+  box.style.display='block'; $('certNueva').style.display='none';
+  const cs=certsDe(o); const guard=leer('cert|'+o);
+  certAct=cs.includes(guard)?guard:(cs.length?cs[cs.length-1]:'');
+  s.innerHTML=''; if(!cs.length||(cs.length===1&&cs[0]==='')){ const op=document.createElement('option'); op.value=''; op.textContent=cs.length?'Sin certificación':'Primera certificación: elige el mes abajo'; s.appendChild(op); }
+  cs.filter(c=>c).forEach(c=>{ const op=document.createElement('option'); op.value=c; op.textContent=c+(actaDe(o,c)?' · cerrada':''); s.appendChild(op); });
+  if(cs.includes('')&&cs.length>1){ const op=document.createElement('option'); op.value=''; op.textContent='Sin certificación'; s.prepend(op); }
+  const n=document.createElement('option'); n.value='__nueva'; n.textContent='+ Nueva certificación'; s.appendChild(n);
+  s.value=certAct; if(!cs.length) abrirNuevaCert(o);
+  pintarCertInfo();
+}
+function pintarCertInfo(){
+  const o=$('obra').value.trim(), a=actaDe(o,certAct), i=$('certInfo');
+  i.className='certInfo'+(a?' cerrada':''); i.textContent=a?('✓ Cerrada · acta firmada el '+(a[0]||'')+(a[4]?' por '+a[4]:'')+'. Para seguir midiendo, crea una nueva certificación.'):(certAct?'Abierta · lo que añadas va a '+certAct:'');
+  $('totalTit').textContent=certAct?'TOTAL '+certAct.toUpperCase():'TOTAL OBRA';
+  comprobar();
+}
+function abrirNuevaCert(o){
+  const cs=certsDe(o).filter(c=>c), ult=cs[cs.length-1];
+  let v; if(ult){ const [y,m]=mesDeCert(ult).split('-').map(Number); v=(m===12?y+1:y)+'-'+String(m===12?1:m+1).padStart(2,'0'); }
+  else { const f=new Date(); v=f.getFullYear()+'-'+String(f.getMonth()+1).padStart(2,'0'); }
+  $('certMes').value=v; $('certNueva').style.display='block';
+}
+$('selCert').addEventListener('change',()=>{ const o=$('obra').value.trim(), v=$('selCert').value;
+  if(v==='__nueva'){ $('selCert').value=certAct; abrirNuevaCert(o); return; }
+  certAct=v; guardar('cert|'+o,v); $('certNueva').style.display='none'; pintarCertInfo(); pintarLineas(lineasDe(o)); });
+$('certCrear').onclick=()=>{ const o=$('obra').value.trim(), v=$('certMes').value; if(!o||!/^\d{4}-\d{2}$/.test(v)){ aviso('Elige el mes'); return; }
+  const c=certDeMes(v); if(actaDe(o,c)){ aviso(c+' ya está cerrada'); return; }
+  (certsNuevas[o]=certsNuevas[o]||[]); if(!certsNuevas[o].includes(c)) certsNuevas[o].push(c);
+  guardar('cert|'+o,c); pintarCerts(o); pintarLineas(lineasDe(o)); aviso('Certificación de '+c+' lista'); };
 function cargarObra(){
   const o=$('obra').value.trim(); guardar('obra',o); comprobar();
-  if(!o){ pintarLineas([]); return; }
-  llamar('getLineas',[o],pintarLineas);
+  if(!o){ pintarCerts(''); pintarLineas([]); return; }
+  (async()=>{ try{ await Promise.all([leerFilas(),leerActasMed()]); pintarCerts(o); pintarLineas(lineasDe(o)); }
+    catch(e){ aviso('Error: '+(e&&e.message||e)); } })();
 }
 function comprobar(){
   const l=num($('largo').value), a=num($('ancho').value);
   const dsc=descDe(huecosAct);
   $('preview').innerHTML = (l>0&&a>0) ? (dsc>0?`${fmt(l)} × ${fmt(a)} = ${fmt(r2(l*a))} − ${fmt(dsc)} = <b>${fmt(r2(l*a-dsc))} m²</b>`:`${fmt(l)} × ${fmt(a)} = <b>${fmt(r2(l*a))} m²</b>`) : '';
-  $('btnAdd').disabled = ocupado || !($('obra').value.trim() && tipo && l>0 && a>0);
+  $('btnAdd').disabled = ocupado || !($('obra').value.trim() && tipo && l>0 && a>0) || certCerrada() || ($('certNueva').style.display==='block'&&!certsDe($('obra').value.trim()).filter(c=>c).length);
 }
 $('btnAdd').onclick=()=>{
   ocupado=true; comprobar();
-  const d={obra:$('obra').value.trim(),tipo,zona:$('zona').value,largo:num($('largo').value),ancho:num($('ancho').value),huecos:huecosAct.slice()};
+  const d={obra:$('obra').value.trim(),tipo,zona:$('zona').value,largo:num($('largo').value),ancho:num($('ancho').value),huecos:huecosAct.slice(),cert:certAct};
   llamar('addLinea',[d],r=>{
     ocupado=false; pintarLineas(r); if(!obrasLista.includes(d.obra)){ obrasLista.push(d.obra); pintarObras(d.obra); }
     $('largo').value=''; $('ancho').value=''; huecosAct=[]; pintarHuecos(); comprobar(); $('largo').focus();
@@ -654,14 +708,14 @@ const CARPETAS={2026:'1k9M5WWDNolywj923m2QU6OkhhMgbh0TQ',2027:'124TQ25CQDb12Vxur
 const ANIO=new Date().getFullYear(), DRIVE_CARPETA=CARPETAS[ANIO]||OBRAS_ID;
 let lineasAct=[], trazos=0, pdfBlob=null, pdfNombre='';
 const _pl=pintarLineas;
-pintarLineas=function(ls){ lineasAct=ls; _pl(ls); $('btnFin').style.display=ls.length?'block':'none'; };
+pintarLineas=function(ls){ lineasAct=ls; _pl(ls); $('btnFin').style.display=ls.length&&!certCerrada()?'block':'none'; };
 const hoy=()=>{const f=new Date();return f.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'});};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function porTipo(ls){const p={};ls.forEach(l=>p[l.tipo]=(p[l.tipo]||0)+l.m2);return p;}
-function textoConf(){ return `El responsable de obra abajo firmante da su conformidad a las mediciones indicadas, tomadas en la obra "${$('obra').value.trim()}" con fecha ${hoy()}, con un total de ${fmt(lineasAct.reduce((s,l)=>s+l.m2,0))} m².`; }
+function textoConf(){ return `El responsable de obra abajo firmante da su conformidad a las mediciones indicadas, tomadas en la obra "${$('obra').value.trim()}"${certAct?', correspondientes a la certificación de '+certAct+',':''} con fecha ${hoy()}, con un total de ${fmt(lineasAct.reduce((s,l)=>s+l.m2,0))} m².`; }
 $('btnFin').onclick=()=>{
   const ls=lineasAct.slice().reverse(), p=porTipo(ls), tot=ls.reduce((s,l)=>s+l.m2,0);
-  $('dObra').textContent=$('obra').value.trim(); $('dFecha').textContent='Medición del '+hoy()+' · '+ls.length+' líneas';
+  $('dObra').textContent=$('obra').value.trim()+(certAct?' · '+certAct:''); $('dFecha').textContent='Medición del '+hoy()+' · '+ls.length+' líneas';
   $('dBody').innerHTML=ls.map(l=>`<tr><td><b>${esc(l.tipo)}</b><br><span style="color:#8a8a8f">${esc(l.zona||'—')}</span></td><td class="n">${fmt(l.largo)} × ${fmt(l.ancho)}</td><td class="n"><b>${fmt(l.desc>0?r2(l.largo*l.ancho):l.m2)}</b></td></tr>`+(l.huecos||[]).map(h=>`<tr><td class="hh" colspan="2">− ${esc(txtHueco(h))}</td><td class="n hh">−${fmt(r2(h.a*h.h*h.n*h.p/100))}</td></tr>`).join('')).join('');
   $('dFoot').innerHTML=Object.keys(p).map(t=>`<tr><td colspan="2" style="font-weight:600;border:0">${esc(t)}</td><td class="n" style="border:0">${fmt(p[t])}</td></tr>`).join('')+`<tr><td colspan="2">TOTAL</td><td class="n" style="color:#FF4200">${fmt(tot)} m²</td></tr>`;
   { const od=datosObra($('obra').value.trim()); if(od&&!$('fNombre').value){ $('fNombre').value=od.enc||''; $('fEmpresa').value=[od.cargo,od.cliente].filter(Boolean).join(' · '); } }
@@ -700,6 +754,7 @@ function crearPDF(){
   doc.setDrawColor(255,66,0);doc.setLineWidth(1);doc.line(M,36,W-M,36);
   doc.setFontSize(8);doc.setTextColor(140);doc.setFont('helvetica','bold');doc.text('OBRA',M,44);
   doc.setFontSize(12);doc.setTextColor(40,40,43);doc.text(obra,M,50);
+  if(certAct){ doc.setFontSize(8);doc.setTextColor(140);doc.setFont('helvetica','bold');doc.text('CERTIFICACIÓN',W/2+20,44);doc.setFontSize(12);doc.setTextColor(40,40,43);doc.text(certAct,W/2+20,50); }
   let y=60; const cols=[M,M+52,M+112,M+136,W-M];
   const cab=()=>{doc.setFillColor(40,40,43);doc.rect(M,y-5,W-2*M,8,'F');doc.setFontSize(8);doc.setTextColor(255);doc.setFont('helvetica','bold');
     doc.text('TIPO',cols[0]+2,y);doc.text('ZONA',cols[1],y);doc.text('LARGO',cols[3]-2,y,{align:'right'});doc.text('ALTO',cols[3]+18,y,{align:'right'});doc.text('m²',cols[4]-2,y,{align:'right'});y+=8;};
@@ -737,12 +792,14 @@ $('btnPdf').onclick=async()=>{
   try{
     const doc=crearPDF(); pdfBlob=doc.output('blob');
     const f=new Date(), fs=f.getFullYear()+'-'+String(f.getMonth()+1).padStart(2,'0')+'-'+String(f.getDate()).padStart(2,'0');
-    pdfNombre='Medición '+$('obra').value.trim().replace(/[\\/:*?"<>|]/g,'')+' '+fs+'.pdf';
+    pdfNombre='Medición '+$('obra').value.trim().replace(/[\\/:*?"<>|]/g,'')+(certAct?' - '+certAct:'')+' '+fs+'.pdf';
     b.style.display='none'; $('okBox').style.display='block'; $('okDrive').textContent='Guardando copia en Google Drive…';
     const b64=doc.output('datauristring').split(',')[1];
-    const obraA=$('obra').value.trim(), totA=lineasAct.reduce((s,l)=>s+l.m2,0), nomA=$('fNombre').value.trim(), carA=$('fEmpresa').value.trim();
+    const certA=certAct, obraA=$('obra').value.trim(), totA=lineasAct.reduce((s,l)=>s+l.m2,0), nomA=$('fNombre').value.trim(), carA=$('fEmpresa').value.trim();
     (async()=>{ let filaA=0; try{ const v=(await tool('get_values',{range:'Actas!A2:A'})).values||[]; filaA=v.length+2;
-        await tool('update_values',{range:'Actas!A'+filaA+':H'+filaA,values:[[hoy(),obraA,r2(totA),lineasAct.length,nomA,carA,new Date().toLocaleString('es-ES'),pdfNombre]]}); }catch(e){ console.error(e); }
+        await tool('update_values',{range:'Actas!A'+filaA+':H'+filaA,values:[[hoy(),obraA,r2(totA),lineasAct.length,nomA,carA,new Date().toLocaleString('es-ES'),pdfNombre]]});
+        if(certA) await tool('update_values',{range:'Actas!J'+filaA,values:[[certA]]});
+        await leerActasMed(); if($('obra').value.trim()===obraA){ pintarCerts(obraA); pintarLineas(lineasDe(obraA)); } }catch(e){ console.error(e); }
       guardarEncargado(obraA,nomA,carA);
       try{ const r=await guardarPdfDrive(pdfNombre,b64,DRIVE_CARPETA);
       if(filaA&&r&&r.url){ try{ await tool('update_values',{range:'Actas!I'+filaA,values:[[r.url]]}); }catch(e){} }
@@ -1069,7 +1126,7 @@ async function guardarEncargado(obra,nom,cargo){ // guarda el encargado si la ob
 }
 async function abrirObras(){
   $('obFicha').style.display='none'; $('obLista').style.display='block';
-  try{ await Promise.all([leerFilas(),leerPartes(),cargarObrasData(),(async()=>{obOfertas=(await tool('get_values',{range:'Ofertas!A2:J'})).values||[];})(),(async()=>{obActas=(await tool('get_values',{range:'Actas!A2:I'})).values||[];})()]);
+  try{ await Promise.all([leerFilas(),leerPartes(),cargarObrasData(),(async()=>{obOfertas=(await tool('get_values',{range:'Ofertas!A2:J'})).values||[];})(),(async()=>{obActas=(await tool('get_values',{range:'Actas!A2:J'})).values||[];})()]);
     pintarListaObras(); if(obActual) pintarFicha(obActual);
   }catch(e){ $('obLista').innerHTML='<div class="vacio">No se pudieron cargar las obras: '+esc(e&&e.message||e)+'</div>'; }
 }
@@ -1097,7 +1154,9 @@ function pintarFicha(o){
   $('obCliente').value=d.cliente||''; $('obEnc').value=d.enc||''; $('obCargo').value=d.cargo||''; $('obNotas').value=d.notas||''; obEstadoSel=d.estado||'En curso'; pintarEstado();
   $('obM2').textContent=fmt(m2Obra(o))+' m²'; $('obH').textContent=horasTxt(horasObra(o));
   const pt={}; filas.filter(r=>String(r[2])===o&&r[0]).forEach(r=>pt[r[3]]=(pt[r[3]]||0)+(num(r[7])||0));
-  $('obTipos').innerHTML=Object.keys(pt).length?'<div class="resumen">'+Object.keys(pt).map(k=>`<div>${esc(k)}<b>${fmt(pt[k])} m²</b></div>`).join('')+'</div>':'<div class="vacio">Sin mediciones todavía</div>';
+  const pc={}; filas.filter(r=>String(r[2])===o&&r[0]).forEach(r=>{ const c=String(r[11]||'')||'Sin certificación'; pc[c]=(pc[c]||0)+(num(r[7])||0); });
+  const cTxt=Object.keys(pc).sort((a,b)=>certClave(a)-certClave(b)).map(k=>`<div>${esc(k)}${obActas.some(a=>String(a[1])===o&&String(a[9]||'')===k)?' ✓':''}<b>${fmt(pc[k])} m²</b></div>`).join('');
+  $('obTipos').innerHTML=(Object.keys(pc).length>1||!pc['Sin certificación']?(cTxt?'<div class="resumen" style="margin-bottom:10px">'+cTxt+'</div>':''):'')+(Object.keys(pt).length?'<div class="resumen">'+Object.keys(pt).map(k=>`<div>${esc(k)}<b>${fmt(pt[k])} m²</b></div>`).join('')+'</div>':'<div class="vacio">Sin mediciones todavía</div>');
   const ac=obActas.filter(r=>String(r[1])===o); $('obActas').innerHTML=''; if(!ac.length) $('obActas').innerHTML='<div class="vacio">Sin actas registradas</div>';
   ac.slice().reverse().forEach(r=>$('obActas').appendChild(enlace(r[8],'Acta del '+(r[0]||''),'Firmada por '+(r[4]||'—')+(r[5]?' · '+r[5]:''),fmt(num(r[2])||0)+' m²')));
   const of=obOfertas.filter(r=>r[0]&&(normO(r[3])===normO(o)||(!r[3]&&normO(r[2])===normO(d.cliente)&&d.cliente))); $('obOfertas').innerHTML=''; if(!of.length) $('obOfertas').innerHTML='<div class="vacio">Sin ofertas para esta obra</div>';
@@ -1116,7 +1175,7 @@ function filasDeObra(o){ return {Registro:filas.map((r,i)=>String(r[2]||'')===o?
   Actas:obActas.map((r,i)=>String(r[1]||'')===o?i:-1).filter(i=>i>=0),
   Obras:obFilas.map((r,i)=>String(r[0]||'')===o?i:-1).filter(i=>i>=0)}; }
 async function borrarObra(o){
-  await Promise.all([leerFilas(),leerPartes(),cargarObrasData(),(async()=>{obActas=(await tool('get_values',{range:'Actas!A2:I'})).values||[];})()]);
+  await Promise.all([leerFilas(),leerPartes(),cargarObrasData(),(async()=>{obActas=(await tool('get_values',{range:'Actas!A2:J'})).values||[];})()]);
   const f=filasDeObra(o);
   for(const hoja of ['Registro','Partes','Actas','Obras']){
     // de abajo arriba, para que no se muevan las filas que quedan por borrar
