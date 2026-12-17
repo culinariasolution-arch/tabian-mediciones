@@ -1,6 +1,6 @@
 {
-  "name": "Mediciones Tabian",
-  "short_name": "Mediciones",
+  "name": "Tabian",
+  "short_name": "Tabian",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#F9F9F9",

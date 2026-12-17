@@ -2,11 +2,11 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Mediciones Tabian</title>
+<title>Tabian</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mediciones">
+<meta name="apple-mobile-web-app-title" content="Tabian">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="icon" type="image/png" href="icono-192.png">
@@ -83,6 +83,21 @@
   .secTabs button{flex:1;padding:12px 2px;border-radius:12px;border:2px solid var(--linea);background:#fff;font-weight:800;font-size:13px;letter-spacing:.02em;color:var(--negro)}
   .secTabs button.on{background:var(--negro);border-color:var(--negro);color:#fff}
   .sec{display:none}.sec.ver{display:block}
+  .secTabs{display:none!important}
+  main{padding-bottom:110px}
+  .segTrab{display:flex;background:#ececee;border-radius:12px;padding:3px;margin-bottom:8px}
+  .segTrab[hidden]{display:none}
+  .segTrab button{flex:1;border:0;background:none;padding:9px 4px;border-radius:9px;font:inherit;font-size:14px;font-weight:700;color:var(--gris)}
+  .segTrab button.on{background:#fff;color:var(--negro);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .barra{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--linea);display:flex;justify-content:space-around;align-items:flex-end;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  .barra button{flex:1;max-width:160px;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit;font-size:11px;font-weight:700;color:var(--gris);padding:4px 0}
+  .barra svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+  .barra button.on{color:var(--negro)}
+  .barra button.on:not(.centro) svg{stroke:var(--rojo)}
+  .barra .centro{margin-top:-22px}
+  .barra .centro svg{width:56px;height:56px;padding:15px;border-radius:50%;background:var(--negro);color:#fff;stroke:#fff;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+  .barra .centro.on svg{background:var(--rojo)}
+  .barra [hidden]{display:none}
   .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:none;align-items:flex-end;justify-content:center}
   .modal.ver{display:flex}
   .modal .caja{background:var(--fondo);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:18px 16px 30px}
@@ -298,9 +313,10 @@
 <body>
 <header>
   <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANwAAAB/AgMAAAD5vERSAAAADFBMVEX////o6OguLi4ODg5pB/e3AAAFRklEQVR42p2YvW4bRxSFzxK7TuEiLCTBcOMmTSq+wj7CFgwNrVKkkRxSAuw3sKvUKkQJkVy4kRitFJB9gHAfwSniwpUDJDZMCogKB4m0FE+KXe7O73LoaUgQ/Obn3DN37gywegt65/gc7ILzcHVsY0jy3cpYZ0iSn1akvHhM8vzpzYpYj+T8FF/MV1Nkl+RtH2isxK1fkLxtA/Dmqwo5ibAilyuSB86d82KS89Mi3s5c0CM575e9zJ2tRd4eYEVufUhy0saKXGdI8jyqunHicmudVjug87MLt7CWEI87B660VtnPmA5cZa2im9CJE6xVdPPChcutFYndvF7OydYCgBb5bimnWMuVU60VdIEW+WkJp1oruJi7cKq1NobMuf/qON1aYxbcXQ2nWcsbk5yHSzjNWvBIkiFa5LzgfF2RwzaQxZeWlReTb2jWOm4D044N82Dm4vMISDojw59D+3hefBqCZ0fp4oe2NmDTwVpenJ87DZLkC7RI/qbrqVmrxz8Fbh8tkn9o3IaatXZZcPdIkq/RIvmXGodONwQmTwRF1lQRAeDL/GPBeZvbIZBUitiaL3143T7AwZb171drhZKeGIeg1weyo61KkWS/fjxz1rogb4DnC13uk1PyHVok57kuDQAdxVobSRsI5BJlJo9kylqdcREucbwP5Ce0SJJFHOJTgIOTSsivJSMW3rp+oCzT2wZ4tIs6I+qbDY17IbLDEgt+0qNupBsPMI33SmGTyPHg9qPbndJanc3o1jK5TJ1n88Oo3DXdyLQUoAmkskvRCF+V7q0SX/ZMRa+LCaRlnii+BWINOxnZ1nWt5Jf1pO0Ltr1y3BadzejWs/4prHaCNJ4Xd2v1bwJjVU8AXlc4CpZU3FcVF/T6el6tSdUL7uGB1YX6+maWfC3tuKpxES7auCXrM4zXNCuQt3HRpT6e71fRwRowkrQKDHHIJz4QRvVegbLVkmL+TGWOR98CGBXr2wjxPhXX7EXKQhZctqu479ISjnSJLg/D2g3RAAQJZhX9zb7ZQ9V4PHum7i4A+Mqc4arx/t0yRtyvjX8DmEqTKP8e1G4ITZem/QjyTXGXs95IVMMDME2LLmf5kGZusqf8wJ203BmTJzIXguVpda32VIVq8nikjZfWHrE+APBxWr9vzQtPC2M3bIWb0V9ZnGraenXhJlIgyKp6z5d0oS19AgAu37wpx/DtuUjRhYOTquDQp2Vbn3iWB99nvquS7wXsrP1PwylT40pIb+tJG1fSeLM1YwJtIhkIV5LNCPxO4rwfjcPyrKpu8rpxkPqiakFkLEI+VGViUTee6HHPW1RlZnFjBzsHQHaya7JHSGDDXEUKVxKzr4NFxdK0XUn8+pNHTPadbggkg5Hiz8W35t9lAuLgJSQhq7rRsL7hYuNkorW2+5LXrPPkM7z9QbQWkB3vWfLZVNzZwtGynrQh1o0i1wTmTxbZDjwSFTmOgGTn0pg/fWBWysdDobKLuxGQHI3spwDLzbanWmvLck6XmA+xcNauJNp4lTWmVQVsve3qPmtOBMx629Xix5GgZLwtWKuWE9OPt6leSUxcCMzwy+97irUsd7uGrMtbATvrA9nhFpZwAEa11rKu7+ylnLXk267SxiHwiLzBr6fa829dTVlwd+LTQPGQUluKFtzH2ocUK/cxst92azhxJeobXQ23Lu5R5bZbxylCLlHEwBne6Fw49SHFkdOef924zpCUAuLEOVjLxGlvdG6ck7V0zs1aMvfC2VpSe/5ae0hxak9vYsqPnW7tEZ2tJbX77taS67+xs7Xk1vsYfQb1P7nBIitVOFh4AAAAAElFTkSuQmCC" alt="Tabian">
-  <span>MEDICIONES</span>
+  <span id="cabTit">TRABAJO</span>
 </header>
 <main>
+  <div class="segTrab" id="segTrab"><button class="on" data-s="secMed">Medición</button><button data-s="secPar">Partes</button><button data-s="secOf">Oferta</button></div>
   <div class="secTabs"><button class="on" data-s="secMed">MEDICIÓN</button><button data-s="secOf">OFERTA</button><button data-s="secPar">PARTES</button><button data-s="secObr">OBRAS</button><button class="tabAdm" data-s="secAdm" hidden>ADMIN.</button></div>
   <div class="sec ver" id="secMed">
   <label for="obra">OBRA</label>
@@ -454,6 +470,11 @@
   <a class="btn2 btnDossier" href="https://wa.me/?text=Hola%2C%20te%20paso%20el%20dossier%20de%20Tabian%2C%20tabiquer%C3%ADa%20de%20ladrillo%20para%20promotoras%20y%20constructoras%3A%20https%3A//tabian.es/dossier.pdf" target="_blank" rel="noopener">ENVIAR DOSSIER POR WHATSAPP</a>
   <div class="sesion"><span id="sesEmail"></span> · <button id="sesSalir">Cerrar sesión</button></div>
 </main>
+<nav class="barra" id="barra">
+  <button type="button" class="on" data-n="trab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l14-14 4 4-14 14H3z M14 6l4 4 M10 10l2 2 M7 13l2 2"/></svg><span>Trabajo</span></button>
+  <button type="button" class="centro" data-n="secAdm" id="navAdm" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z M4 9h16 M9 9v11"/></svg><span>Administración</span></button>
+  <button type="button" data-n="secObr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18 M5 21V8l7-5 7 5v13 M9 21v-6h6v6"/></svg><span>Obras</span></button>
+</nav>
 <div class="capa" id="capa"><main>
   <div class="cab"><button id="volver">‹ Volver</button><span style="font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--gris)">CONFORMIDAD</span></div>
   <div class="doc">
@@ -519,7 +540,7 @@
   <button class="btn" id="pcOk" disabled>FIRMAR Y GENERAR PDF</button>
   <p id="pcErr" style="color:#FF4200;font-size:14px;font-weight:600;margin-top:10px"></p>
 </main></div>
-<div id="login"><img src="" id="loginLogo" alt="Tabian"><h1>Mediciones</h1><p>Entra con tu cuenta de Google<br>de <b>tabian.es</b></p><div id="gBtn"></div><div class="err" id="loginErr"></div></div>
+<div id="login"><img src="" id="loginLogo" alt="Tabian"><p>Entra con tu cuenta de Google<br>de <b>tabian.es</b></p><div id="gBtn"></div><div class="err" id="loginErr"></div></div>
 <div class="aviso" id="aviso"></div>
 
 <script>
@@ -869,7 +890,21 @@ document.querySelectorAll('.secTabs button').forEach(b=>b.onclick=()=>{
   if(b.dataset.s==='secPar') abrirPartes();
   if(b.dataset.s==='secObr') abrirObras();
   if(b.dataset.s==='secAdm') abrirAdmin();
+  navSync(b.dataset.s);
 });
+// ---- barra de abajo (Trabajo · Administración · Obras) y selector de Trabajo ----
+const TRAB=['secMed','secPar','secOf']; let ultTrab='secMed';
+function navSync(sec){
+  if(TRAB.includes(sec)) ultTrab=sec;
+  const n=TRAB.includes(sec)?'trab':sec;
+  document.querySelectorAll('#barra button').forEach(x=>x.classList.toggle('on',x.dataset.n===n));
+  document.querySelectorAll('#segTrab button').forEach(x=>x.classList.toggle('on',x.dataset.s===sec));
+  $('segTrab').hidden=!TRAB.includes(sec);
+  $('cabTit').textContent=n==='trab'?'TRABAJO':n==='secAdm'?'ADMINISTRACIÓN':'OBRAS';
+}
+function irSec_(s){ document.querySelector('.secTabs button[data-s="'+s+'"]').click(); window.scrollTo(0,0); }
+document.querySelectorAll('#barra button').forEach(b=>b.onclick=()=>irSec_(b.dataset.n==='trab'?ultTrab:b.dataset.n));
+document.querySelectorAll('#segTrab button').forEach(b=>b.onclick=()=>irSec_(b.dataset.s));
 function pintarChipsOferta(){
   const c=$('oChips'); if(!c) return; c.innerHTML='';
   tiposData.forEach(tp=>{const b=document.createElement('button');b.className='chip';b.textContent=tp.nombre;
@@ -1258,7 +1293,7 @@ const ADM = {datos:null, borradores:null, entrada:null, drive:null, err:{}, cobr
 function esAdmin(){ return !!(sesion&&sesion.email&&(CONFIG.ADMIN_EMAILS||[]).includes(String(sesion.email).toLowerCase())); }
 function admRefrescarTab(){
   const b=document.querySelector('.secTabs button[data-s="secAdm"]'); if(!b) return;
-  b.hidden=!esAdmin();
+  b.hidden=!esAdmin(); if($('navAdm')) $('navAdm').hidden=!esAdmin();
   if(b.hidden&&b.classList.contains('on')) irSeccion('secMed');
 }
 async function admApi(accion,datos){
