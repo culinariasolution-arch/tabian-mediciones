@@ -135,6 +135,15 @@
   .doc td.hh{color:#8a8a8f;font-size:12px;padding-top:0}
   #login{position:fixed;inset:0;background:var(--fondo);z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center}
   #login.ver{display:flex}
+  #bloqueo{position:fixed;inset:0;background:var(--fondo);z-index:70;display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;gap:14px}
+  #bloqueo.ver{display:flex}
+  #bloqueo img{width:180px;margin-bottom:22px;mix-blend-mode:multiply}
+  #bloqueo .btn{max-width:320px}
+  .bloqOtra{border:0;background:none;color:var(--gris);text-decoration:underline;font-size:14px;padding:8px}
+  #bloqueo .err{color:var(--rojo);font-size:14px;min-height:20px}
+  #faceBanner{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;background:#fff;border:2px solid var(--negro);border-radius:16px;padding:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.15)}
+  #faceBanner[hidden]{display:none}
+  #faceBanner span{flex:1 1 100%;font-weight:700;font-size:15px}
   #login img{width:180px;margin-bottom:26px;mix-blend-mode:multiply}
   #login h1{font-size:22px;margin:0 0 6px}
   #login p{color:var(--gris);font-size:15px;margin:0 0 26px;line-height:1.4}
@@ -468,7 +477,7 @@
     </div>
   </div>
   <a class="btn2 btnDossier" href="https://wa.me/?text=Hola%2C%20te%20paso%20el%20dossier%20de%20Tabian%2C%20tabiquer%C3%ADa%20de%20ladrillo%20para%20promotoras%20y%20constructoras%3A%20https%3A//tabian.es/dossier.pdf" target="_blank" rel="noopener">ENVIAR DOSSIER POR WHATSAPP</a>
-  <div class="sesion"><span id="sesEmail"></span> · <button id="sesSalir">Cerrar sesión</button></div>
+  <div class="sesion"><span id="sesEmail"></span> · <button id="sesFace" hidden></button> · <button id="sesSalir">Cerrar sesión</button></div>
 </main>
 <nav class="barra" id="barra">
   <button type="button" class="on" data-n="trab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l14-14 4 4-14 14H3z M14 6l4 4 M10 10l2 2 M7 13l2 2"/></svg><span>Trabajo</span></button>
@@ -540,6 +549,8 @@
   <button class="btn" id="pcOk" disabled>FIRMAR Y GENERAR PDF</button>
   <p id="pcErr" style="color:#FF4200;font-size:14px;font-weight:600;margin-top:10px"></p>
 </main></div>
+<div id="bloqueo"><img src="" id="bloqLogo" alt="Tabian"><button type="button" class="btn" id="bloqOk">ENTRAR CON FACE ID</button><button type="button" class="bloqOtra" id="bloqGoogle">Entrar con Google</button><div class="err" id="bloqErr"></div></div>
+<div id="faceBanner" hidden><span>¿Entrar con Face ID las próximas veces?</span><button type="button" class="adm-btn" id="faceSi">Activar</button><button type="button" class="adm-btn2" id="faceNo">Ahora no</button></div>
 <div id="login"><img src="" id="loginLogo" alt="Tabian"><p>Entra con tu cuenta de Google<br>de <b>tabian.es</b></p><div id="gBtn"></div><div class="err" id="loginErr"></div></div>
 <div class="aviso" id="aviso"></div>
 
@@ -549,10 +560,15 @@ const $ = id => document.getElementById(id);
 let sesion=null, esperando=[];
 try{ sesion=JSON.parse(localStorage.getItem('sesion')||'null'); }catch(e){}
 function b64url(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; return decodeURIComponent(escape(atob(s))); }
-function alCredencial(r){
+async function alCredencial(r){
   try{ const p=JSON.parse(b64url(r.credential.split('.')[1]));
     if(!String(p.email||'').toLowerCase().endsWith('@'+CONFIG.DOMINIO)){ $('loginErr').textContent='Solo cuentas @'+CONFIG.DOMINIO; return; }
-    sesion={t:r.credential,exp:p.exp*1000,email:p.email}; try{localStorage.setItem('sesion',JSON.stringify(sesion));}catch(e){}
+    sesion={t:r.credential,exp:p.exp*1000,email:p.email};
+    // Cambia el pase de Google (1 hora) por la sesión propia de la app (60 días)
+    try{ const rr=await fetch(CONFIG.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:r.credential,accion:'sesion'})});
+      const j=await rr.json(); if(j.ok&&j.datos&&j.datos.t) sesion={t:j.datos.t,exp:j.datos.exp,email:j.datos.email}; }catch(e){}
+    try{localStorage.setItem('sesion',JSON.stringify(sesion));}catch(e){}
+    setTimeout(ofrecerFaceId,1500);
     $('login').classList.remove('ver'); $('loginErr').textContent=''; $('sesEmail').textContent=p.email;
     if(window.admRefrescarTab) admRefrescarTab();
     const w=esperando; esperando=[]; w.forEach(f=>f(sesion.t));
@@ -570,10 +586,43 @@ function token(){
 }
 function cerrarSesion(caducada){
   sesion=null; try{localStorage.removeItem('sesion');}catch(e){}
-  if(!caducada){ try{ google.accounts.id.disableAutoSelect(); }catch(e){} }
+  if(!caducada){ try{ google.accounts.id.disableAutoSelect(); }catch(e){} try{ localStorage.removeItem('cacheAdm'); localStorage.removeItem('faceid'); }catch(e){} }
   if(!caducada&&window.admRefrescarTab) admRefrescarTab();
   $('loginErr').textContent=caducada?'Tu sesión ha caducado, vuelve a entrar':''; pedirLogin();
 }
+
+// ======= FACE ID (bloqueo de la app en este móvil) =======
+// La seguridad la da la sesión de 60 días; Face ID es el candado para abrir la app en este móvil.
+const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const deb64u=s=>{ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; return Uint8Array.from(atob(s),c=>c.charCodeAt(0)); };
+const azar=n=>crypto.getRandomValues(new Uint8Array(n));
+async function faceDisponible(){ try{ return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); }catch(e){ return false; } }
+function faceActivo(){ try{ return !!localStorage.getItem('faceid'); }catch(e){ return false; } }
+async function activarFaceId(){
+  const c=await navigator.credentials.create({publicKey:{challenge:azar(32),rp:{name:'Tabian',id:location.hostname},
+    user:{id:azar(16),name:(sesion&&sesion.email)||'tabian',displayName:(sesion&&sesion.email)||'Tabian'},
+    pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+    authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000}});
+  localStorage.setItem('faceid',b64u(c.rawId)); pintarFaceBtn();
+}
+async function desbloquear(){
+  $('bloqErr').textContent='';
+  try{ await navigator.credentials.get({publicKey:{challenge:azar(32),rpId:location.hostname,timeout:60000,userVerification:'required',
+      allowCredentials:[{type:'public-key',id:deb64u(localStorage.getItem('faceid'))}]}});
+    $('bloqueo').classList.remove('ver'); bloqueadaDesde=0;
+  }catch(e){ $('bloqErr').textContent='No se ha podido comprobar. Vuelve a intentarlo o entra con Google.'; }
+}
+function bloquear(){ if(faceActivo()&&sesion&&sesion.exp>Date.now()) $('bloqueo').classList.add('ver'); }
+let bloqueadaDesde=0;
+document.addEventListener('visibilitychange',()=>{ // al volver tras más de 5 minutos fuera, pide Face ID otra vez
+  if(document.hidden){ bloqueadaDesde=Date.now(); return; }
+  if(bloqueadaDesde&&Date.now()-bloqueadaDesde>5*60000) bloquear();
+});
+async function ofrecerFaceId(){
+  if(faceActivo()||leer('faceidNo')||!(await faceDisponible())) return;
+  $('faceBanner').hidden=false;
+}
+async function pintarFaceBtn(){ const b=$('sesFace'); if(!(await faceDisponible())){ b.hidden=true; return; } b.hidden=false; b.textContent=faceActivo()?'Quitar Face ID':'Activar Face ID'; }
 
 const fmt = n => n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
 const num = v => { let s=String(v==null?'':v).trim().replace(/\s|€|m²/g,''); if(s.includes(',')) s=s.replace(/\./g,'').replace(',','.'); return parseFloat(s); };
@@ -759,10 +808,17 @@ $('selObra').addEventListener('change',()=>{
   else { $('obra').style.display='none'; $('obra').value=v; cargarObra(); }
 });
 
-llamar('getInicio',[],ini=>{
+function aplicarInicio(ini){
   tipo = ini.tipos.includes(leer('tipo')) ? leer('tipo') : '';
   pintarTipos(ini.tipos); obrasLista=ini.obras; rellenar('listaZonas',ini.zonas);
   pintarObras(leer('obra'));
+}
+// Arranque rápido: pinta al momento lo último que se cargó y lo actualiza por detrás
+let iniGuardado=null; try{ iniGuardado=JSON.parse(leer('cacheInicio')||'null'); }catch(e){}
+if(iniGuardado&&iniGuardado.ini){ if(iniGuardado.tiposData) tiposData=iniGuardado.tiposData; aplicarInicio(iniGuardado.ini); }
+llamar('getInicio',[],ini=>{
+  const nuevo=JSON.stringify(ini); guardar('cacheInicio',JSON.stringify({ini,tiposData}));
+  if(!iniGuardado||JSON.stringify(iniGuardado.ini)!==nuevo) aplicarInicio(ini);
 });
 
 // ======= CONFORMIDAD Y PDF =======
@@ -1039,7 +1095,13 @@ $('ofOk').onclick=()=>emitirOferta(true,$('ofOk'));
 $('oDesc').onclick=async()=>{ try{ await compartir(ofPdf,ofNombreArch); }catch(e){ aviso('No se pudo compartir el PDF'); } };
 $('oNueva').onclick=()=>{ partidas=[]; $('oCliente').value=''; $('oObra').value=''; $('oOk').style.display='none'; $('oPdf').style.display='block'; $('oFirmar').style.display='block'; abrirOferta(); window.scrollTo(0,0); };
 
-$('loginLogo').src=document.querySelector('header img').src;
+$('loginLogo').src=document.querySelector('header img').src; $('bloqLogo').src=$('loginLogo').src;
+$('bloqOk').onclick=desbloquear;
+$('bloqGoogle').onclick=()=>{ $('bloqueo').classList.remove('ver'); try{localStorage.removeItem('faceid');}catch(e){} pintarFaceBtn(); cerrarSesion(false); };
+$('faceSi').onclick=async()=>{ $('faceBanner').hidden=true; try{ await activarFaceId(); aviso('Face ID activado'); }catch(e){ aviso('No se ha podido activar Face ID'); } };
+$('faceNo').onclick=()=>{ $('faceBanner').hidden=true; guardar('faceidNo','1'); };
+$('sesFace').onclick=async()=>{ if(faceActivo()){ try{localStorage.removeItem('faceid');}catch(e){} pintarFaceBtn(); aviso('Face ID quitado'); } else { try{ await activarFaceId(); aviso('Face ID activado'); }catch(e){ aviso('No se ha podido activar Face ID'); } } };
+pintarFaceBtn(); bloquear();
 $('sesSalir').onclick=()=>{ cerrarSesion(false); };
 if(sesion&&sesion.email) $('sesEmail').textContent=sesion.email;
 iniciarGoogle();
@@ -1285,7 +1347,7 @@ $('obMedir').onclick=()=>{ irSeccion('secMed'); if(!obrasLista.includes(obActual
 $('obParte').onclick=async()=>{ irSeccion('secPar'); setTimeout(()=>{ pintarObrasPartes(obActual); pintarHistorial(); },50); };
 $('obOferta').onclick=()=>{ irSeccion('secOf'); $('oObra').value=obActual; const d=obrasData[obActual]||{}; if(d.cliente) $('oCliente').value=d.cliente; };
 // cargar datos de obras al iniciar (para rellenar encargados)
-setTimeout(()=>{ token().then(()=>cargarObrasData()).catch(()=>{}); },1500);
+token().then(()=>cargarObrasData()).catch(()=>{});
 </script>
 <script>
 // ======= ADMINISTRACIÓN (solo cuentas de CONFIG.ADMIN_EMAILS) =======
@@ -1321,8 +1383,10 @@ async function abrirAdmin(){
   if(!esAdmin()){ irSeccion('secMed'); return; }
   if(ADM.cargando) return; ADM.cargando=true;
   const pide=(k,acc)=>admApi(acc).then(v=>{ADM[k]=v;delete ADM.err[k];}).catch(e=>{ADM.err[k]=e&&e.message||String(e);});
+  if(!ADM.datos){ try{ const c=JSON.parse(localStorage.getItem('cacheAdm')||'null'); if(c){ ADM.datos=c.datos; ADM.borradores=c.borradores; admPintar(); } }catch(e){} }
   await Promise.all([pide('datos','datos'),pide('borradores','borradores')]);
   ADM.cargando=false; admPintar();
+  try{ if(!ADM.err.datos) localStorage.setItem('cacheAdm',JSON.stringify({datos:ADM.datos,borradores:ADM.borradores})); }catch(e){}
 }
 const aMananaISO=()=>{ const d=new Date(Date.now()+864e5); return d.toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}); };
 const aCorto=(t,n)=>{ t=String(t||'').replace(/\s+/g,' ').trim(); return t.length>n?t.slice(0,n-1).trimEnd()+'…':t; };
@@ -1541,6 +1605,7 @@ $('admCobro').onsubmit=async ev=>{
 };
 $('admRecargar').onclick=()=>abrirAdmin();
 admRefrescarTab();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
