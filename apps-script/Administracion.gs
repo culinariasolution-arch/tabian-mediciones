@@ -15,10 +15,13 @@ const CLIENT_ID = '237381041487-4k9g42ec2f9n9bh6p4ndgk4mnoo0v3hp.apps.googleuser
 const ADMINS = ['administracion@tabian.es'];
 const CARPETA_COMPROBANTES = '10GoMnCXiR1saBKTja_oE3PpYEWaV3Bql';   // 03 ADMINISTRACIÓN / Comprobantes de cobro
 const CARPETA_DOCUMENTACION = '1oIWlavJoASGM8sZq_-cV362hPFB2A8H0';  // TABIAN - Documentación (Claude)
+const CARPETA_POR_CLASIFICAR = '18TU1eX2tUDLGawsG7TZ3lTSSzr8VYs56'; // 03 ADMINISTRACIÓN / Facturas por clasificar
 const CUENTA = 'administracion@tabian.es';
-const PESTANAS = { checklist: 'Documentación', temas: 'Temas', facturas: 'Facturas', prospectos: 'Captación', revisiones: 'Historial', mensajes: 'Mensajes' };
+const PESTANAS = { checklist: 'Documentación', temas: 'Temas', facturas: 'Facturas', prospectos: 'Captación', revisiones: 'Historial', mensajes: 'Mensajes', compras: 'Compras' };
 const ESTADOS_PROSPECTO = ['borrador', 'enviado', 'respondido', 'descartado'];
 const MAX_COMPROBANTE = 10 * 1024 * 1024; // 10 MB
+const NUMEROS = { base: 1, iva: 1, total: 1 }; // columnas numéricas de Compras (vacías si aún no se han leído)
+const TIPOS_ARCHIVO = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic' };
 
 function doGet() {
   return json_({ ok: true, app: 'Administración Tabian' });
@@ -73,7 +76,8 @@ function leerPestana_(clave) {
   for (let i = 1; i < vals.length; i++) {
     if (!String(vals[i][0]).trim()) continue;
     const o = {};
-    cab.forEach((c, j) => { if (c) o[c] = (c === 'importe') ? Number(raw[i][j]) || 0 : vals[i][j]; });
+    cab.forEach((c, j) => { if (c) o[c] = (c === 'importe') ? Number(raw[i][j]) || 0
+        : NUMEROS[c] ? (raw[i][j] === '' ? '' : Number(raw[i][j]) || 0) : vals[i][j]; });
     filas.push(o);
   }
   return filas;
@@ -158,8 +162,7 @@ function ejecutar_(accion, d, usuario) {
       if (!fechaValida_(d.fecha)) throw new Error('Pon la fecha en la que te han pagado');
       const cambios = { estado: 'cobrada', cobrada_el: d.fecha };
       if (d.archivo && d.archivo.base64) {
-        const tipos = { 'application/pdf': 1, 'image/jpeg': 1, 'image/png': 1, 'image/webp': 1 };
-        if (!tipos[d.archivo.tipo]) throw new Error('Ese tipo de archivo no vale. Sube un PDF o una foto JPG o PNG.');
+        if (!TIPOS_ARCHIVO[d.archivo.tipo]) throw new Error('Ese tipo de archivo no vale. Sube un PDF o una foto JPG o PNG.');
         const bytes = Utilities.base64Decode(d.archivo.base64);
         if (bytes.length > MAX_COMPROBANTE) throw new Error('El archivo pesa demasiado (máximo 10 MB).');
         const fac = leerPestana_('facturas').filter(f => String(f.id) === String(d.id))[0];
@@ -174,6 +177,30 @@ function ejecutar_(accion, d, usuario) {
         if (!actualizarFila_('facturas', d.id, cambios)) throw new Error('No encuentro esa factura');
         return { ok: true, comprobante_url: cambios.comprobante_url || '' };
       });
+    }
+
+    // ---- Factura de compra subida desde la app (ya pagada). Claude la lee y la clasifica en su revisión ----
+    case 'subir_compra': {
+      const a = d.archivo || {};
+      if (!a.base64) throw new Error('Elige la foto o el PDF de la factura');
+      const ext = TIPOS_ARCHIVO[a.tipo];
+      if (!ext) throw new Error('Ese tipo de archivo no vale. Sube un PDF o una foto.');
+      const bytes = Utilities.base64Decode(a.base64);
+      if (bytes.length > MAX_COMPROBANTE) throw new Error('El archivo pesa demasiado (máximo 10 MB).');
+      let nota = String(d.nota || '').trim().slice(0, 500);
+      if (/^[=+\-@]/.test(nota)) nota = "'" + nota;
+      const ahora = new Date();
+      const id = 'c-' + Utilities.formatDate(ahora, 'Europe/Madrid', 'yyyyMMdd-HHmmss');
+      const nombre = Utilities.formatDate(ahora, 'Europe/Madrid', 'yyyy-MM-dd HHmmss') + ' · subida app.' + ext;
+      const f = DriveApp.getFolderById(CARPETA_POR_CLASIFICAR).createFile(Utilities.newBlob(bytes, a.tipo, nombre));
+      const fila = { id: id, subida_el: ahora.toISOString(), origen: 'app', nota: nota,
+        archivo_url: f.getUrl(), archivo_nombre: nombre, estado: 'por revisar' };
+      conBloqueo_(() => {
+        const sh = hoja_('compras');
+        const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+        sh.appendRow(cab.map(c => fila[c] == null ? '' : fila[c]));
+      });
+      return fila;
     }
 
     case 'deshacer_cobro':
@@ -212,7 +239,7 @@ function ejecutar_(accion, d, usuario) {
 
     // Quitar una fila (temas, facturas, captación o documentación). Se guarda una copia en la pestaña "Papelera".
     case 'quitar': {
-      const QUITABLES = ['temas', 'facturas', 'prospectos', 'checklist'];
+      const QUITABLES = ['temas', 'facturas', 'prospectos', 'checklist', 'compras'];
       if (QUITABLES.indexOf(d.pestana) < 0) throw new Error('No se puede quitar de ahí');
       const n = Math.max(0, parseInt(d.n, 10) || 0); // si hay repetidas con el mismo id, cuál de ellas (0 = la primera)
       return conBloqueo_(() => {
@@ -259,6 +286,7 @@ function autorizar() {
   GmailApp.getDrafts();
   DriveApp.getFolderById(CARPETA_COMPROBANTES).getName();
   DriveApp.getFolderById(CARPETA_DOCUMENTACION).getName();
+  DriveApp.getFolderById(CARPETA_POR_CLASIFICAR).getName();
   UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=x', { muteHttpExceptions: true });
   Logger.log('Permisos OK · hoja: ' + SpreadsheetApp.openById(HOJA_ID).getName());
 }
