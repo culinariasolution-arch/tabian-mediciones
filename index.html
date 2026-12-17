@@ -262,6 +262,9 @@
   .adm-subir input[type=text]{font-size:16px;padding:10px}
   .adm-subir small{color:var(--gris);font-size:12px;line-height:1.3}
   .adm-c.com{border-left-color:var(--ok)}
+  .adm-buscar{font-size:16px;padding:10px;border:1px solid var(--linea);border-radius:12px;width:100%;box-sizing:border-box}
+  .adm-cobradas summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--gris);padding:6px 0}
+  .adm-cobradas>div{display:grid;gap:8px}
   .adm-c.com-rev{border-left-color:var(--linea)}
   .adm-c.com-duda{border-left-color:var(--naranja)}
   .adm-card{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:14px}
@@ -417,12 +420,16 @@
         <button type="button" class="on" data-t="admTHoy">HOY<b id="admNHoy"></b></button>
         <button type="button" data-t="admTCli">CLIENTES</button>
         <button type="button" data-t="admTAse">ASESORÍA</button>
-        <button type="button" data-t="admTCom">COMPRAS<b id="admNCom"></b></button>
+        <button type="button" data-t="admTCom">DINERO<b id="admNCom"></b></button>
       </div>
       <div class="adm-tab" id="admTHoy"><p class="adm-vacio">Cargando…</p></div>
       <div class="adm-tab" id="admTCli" hidden></div>
       <div class="adm-tab" id="admTAse" hidden></div>
       <div class="adm-tab" id="admTCom" hidden>
+        <h2 class="adm-h2">TE DEBEN</h2>
+        <div class="adm-funnel" id="admCobRes"></div>
+        <div class="adm-tab" id="admCobLista"></div>
+        <h2 class="adm-h2">FACTURAS DE COMPRA</h2>
         <form class="adm-subir" id="admCompra">
           <label for="admCompraFile">SUBIR FACTURA DE COMPRA (YA PAGADA)</label>
           <input type="file" id="admCompraFile" accept="application/pdf,image/*">
@@ -430,6 +437,7 @@
           <div class="adm-claude-pie"><small>La leo y la archivo en la siguiente revisión</small><button type="submit" class="adm-btn" id="admCompraOk">Subir</button></div>
           <p class="adm-msg" id="admCompraMsg"></p>
         </form>
+        <input type="search" id="admComBuscar" class="adm-buscar" placeholder="Buscar proveedor, obra o concepto">
         <div class="adm-funnel" id="admComRes"></div>
         <div class="adm-tab" id="admComLista"></div>
       </div>
@@ -1322,7 +1330,7 @@ function admPintarHoy(){
       box.append(aCard({titulo:'Revisar y enviar: '+aCorto(r.asunto,55), sub:'Para '+aCorto(r.para,40), botones:[aLink(r.enlace,'Abrir borrador','adm-btn')]}));
     } else if(x.tipo==='compra'){ const r=x.r;
       box.append(aCard({titulo:'Factura de compra: '+aCorto(r.aviso||'revisar',70), sub:[r.proveedor,r.total!==''?aEur.format(Number(r.total)||0):''].filter(Boolean).join(' · '),
-        botones:[aLink(r.archivo_url,'Ver factura','adm-btn2'), aBoton('Abrir compras','adm-btn2',async()=>admIrTab('admTCom'))]}));
+        botones:[aLink(r.archivo_url,'Ver factura','adm-btn2'), aBoton('Ver en DINERO','adm-btn2',async()=>admIrTab('admTCom'))]}));
     } else {
       box.append(aCard({titulo:'Subir a Drive: '+aCorto(x.docs.map(d=>d.documento).join(', '),70), sub:aCliente(x.k)+' · '+x.docs[0].mes, botones:[aLink(x.docs[0].carpeta,'Abrir carpeta','adm-btn')]}));
     }
@@ -1394,28 +1402,57 @@ $('admTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>admIrTab(b.data
 
 // ---------- COMPRAS (facturas de compra: las sube Antonio ya pagadas o las coge Claude del correo; Claude las lee y archiva) ----------
 const aTrim=f=>{ const m=/^(\d{4})-(\d{2})/.exec(String(f||'')); return m?m[1]+'-T'+Math.ceil(Number(m[2])/3):''; };
-function admPintarCompras(){
-  const cs=((ADM.datos||{}).compras||[]).slice().sort((a,b)=>String(b.fecha||b.subida_el).localeCompare(String(a.fecha||a.subida_el)));
-  const porRev=cs.filter(r=>r.estado==='por revisar').length, dudas=cs.filter(r=>r.estado==='duda').length;
-  $('admNCom').textContent=dudas?' '+dudas:'';
-  const hoy=aHoyISO(), mes=hoy.slice(0,7), tri=aTrim(hoy);
-  const suma=fn=>cs.filter(r=>r.estado!=='por revisar'&&r.total!==''&&fn(r)).reduce((t,r)=>t+(Number(r.total)||0),0);
+const aDias=f=>{ const d=Date.parse(String(f||'').slice(0,10)); return isNaN(d)?null:Math.floor((Date.parse(aHoyISO())-d)/864e5); };
+function admPintarCompras(){ admPintarCobros(); admPintarListaCompras(); }
+// ---- TE DEBEN: facturas emitidas pendientes de cobro (la más antigua primero) ----
+function admPintarCobros(){
+  const fs=((ADM.datos||{}).facturas||[]);
+  const pend=fs.filter(r=>r.estado!=='cobrada').sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
+  const cob=fs.filter(r=>r.estado==='cobrada').sort((a,b)=>String(b.cobrada_el).localeCompare(String(a.cobrada_el)));
+  $('admNCom').textContent=pend.length?' '+pend.length:'';
+  const res=$('admCobRes'); res.replaceChildren();
+  const chip=(n,t)=>{ const c=aEl('span','adm-chipn'); c.append(aEl('b','',n),document.createTextNode(t)); return c; };
+  res.append(chip(aEur.format(pend.reduce((t,r)=>t+(Number(r.importe)||0),0)),pend.length===1?'en 1 factura':'en '+pend.length+' facturas'));
+  const box=$('admCobLista'); box.replaceChildren();
+  if(ADM.err.datos){ box.append(aEl('p','adm-vacio','No se ha podido cargar la hoja: '+ADM.err.datos)); return; }
+  if(!pend.length) box.append(aEl('p','adm-okhoy','Nadie te debe nada.'));
+  pend.forEach(r=>{ const dias=aDias(r.enviada||r.fecha);
+    box.append(aCard({titulo:'Nº '+r.numero+' · '+aCliente(r.cliente)+' · '+aEur.format(Number(r.importe)||0),
+      sub:[r.enviada?'Enviada el '+aFecha(aFmtCorta,r.enviada):(r.fecha?'Fecha '+aFecha(aFmtCorta,r.fecha):''), dias!=null?'hace '+dias+(dias===1?' día':' días'):'', aCorto(r.obra,35)].filter(Boolean).join(' · '),
+      cls:dias!=null&&dias>60?'urge':'fac',
+      botones:[aBoton('Cobrada','adm-btn',async()=>admAbrirCobro(r)), aLink(r.enlace,'Abrir','adm-btn2')]})); });
+  if(cob.length){ const det=aEl('details','adm-cobradas'); det.append(aEl('summary','','Cobradas ('+cob.length+')')); const d=aEl('div');
+    cob.slice(0,15).forEach(r=>d.append(aCard({titulo:'Nº '+r.numero+' · '+aCliente(r.cliente)+' · '+aEur.format(Number(r.importe)||0),
+      sub:'Cobrada'+(r.cobrada_el?' el '+aFecha(aFmtCorta,r.cobrada_el):'')+(r.obra?' · '+aCorto(r.obra,35):''), cls:'cob',
+      botones:r.comprobante_url?[aLink(r.comprobante_url,'Comprobante','adm-btn2')]:[]})));
+    det.append(d); box.append(det); }
+}
+// ---- FACTURAS DE COMPRA: subirlas y encontrarlas ----
+const aSinAcentos=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function admPintarListaCompras(){
+  const q=aSinAcentos($('admComBuscar').value.trim());
+  const todas=((ADM.datos||{}).compras||[]).slice().sort((a,b)=>String(b.fecha||b.subida_el).localeCompare(String(a.fecha||a.subida_el)));
+  const cs=q?todas.filter(r=>aSinAcentos([r.proveedor,r.obra,r.concepto,r.tipo,r.nota,r.numero,r.trimestre].join(' ')).includes(q)):todas;
+  const porRev=todas.filter(r=>r.estado==='por revisar').length, dudas=todas.filter(r=>r.estado==='duda').length;
   const res=$('admComRes'); res.replaceChildren();
   const chip=(n,t)=>{ const c=aEl('span','adm-chipn'); c.append(aEl('b','',n),document.createTextNode(t)); return c; };
-  res.append(chip(aEur.format(suma(r=>String(r.fecha).slice(0,7)===mes)),'este mes'), chip(aEur.format(suma(r=>aTrim(r.fecha)===tri)),'trimestre'));
+  res.append(chip(String(todas.length),'en total'));
   if(porRev) res.append(chip(String(porRev),'por leer'));
+  if(dudas) res.append(chip(String(dudas),'con duda'));
   const box=$('admComLista'); box.replaceChildren();
-  if(ADM.err.datos){ box.append(aEl('p','adm-vacio','No se ha podido cargar la hoja: '+ADM.err.datos)); return; }
-  if(!cs.length){ box.append(aEl('p','adm-vacio','Aún no hay facturas de compra.')); return; }
-  cs.slice(0,40).forEach(r=>{
+  if(ADM.err.datos) return;
+  if(!todas.length){ box.append(aEl('p','adm-vacio','Aún no hay facturas de compra.')); return; }
+  if(!cs.length){ box.append(aEl('p','adm-vacio','No hay ninguna con eso.')); return; }
+  cs.slice(0,q?100:30).forEach(r=>{
     let titulo, sub, cls;
     if(r.estado==='por revisar'){ titulo='Pendiente de leer'+(r.nota?' · '+aCorto(r.nota,50):''); sub='Subida '+aFecha(aFmtHora,r.subida_el)+(r.origen==='correo'?' · del correo':''); cls='com-rev'; }
     else { titulo=[r.proveedor||'¿Proveedor?', r.total!==''?aEur.format(Number(r.total)||0):''].filter(Boolean).join(' · ');
-      sub=[r.fecha?aFecha(aFmtCorta,r.fecha):'', r.tipo, r.obra].filter(Boolean).map(x=>aCorto(x,30)).join(' · ');
+      sub=[r.fecha?aFecha(aFmtCorta,r.fecha):'', r.tipo, r.obra, r.trimestre].filter(Boolean).map(x=>aCorto(x,30)).join(' · ');
       if(r.estado==='duda'){ sub=(sub?sub+' · ':'')+'⚠ '+aCorto(r.aviso||'revisar',80); cls='com-duda'; } else cls='com'; }
-    box.append(aCard({titulo, sub, cls, botones:[aLink(r.archivo_url,'Ver','adm-btn2')]}));
+    box.append(aCard({titulo, sub, cls, botones:[aLink(r.archivo_url,'Ver factura','adm-btn2')]}));
   });
 }
+$('admComBuscar').oninput=()=>admPintarListaCompras();
 // Las fotos se reducen antes de subirlas (más rápido y por debajo de 10 MB)
 function aReducirFoto(f){ return new Promise(res=>{ const u=URL.createObjectURL(f), im=new Image();
   im.onload=()=>{ try{ const k=Math.min(1,2200/Math.max(im.width,im.height)), c=document.createElement('canvas');
@@ -1433,7 +1470,7 @@ $('admCompra').onsubmit=async ev=>{
     if(f.size>10*1024*1024) throw new Error('El archivo pesa demasiado (máximo 10 MB).');
     const fila=await admApi('subir_compra',{archivo:{nombre:'factura',tipo,base64:await aBase64(f)},nota:$('admCompraNota').value});
     ADM.datos=ADM.datos||{}; (ADM.datos.compras=ADM.datos.compras||[]).push(fila);
-    $('admCompraFile').value=''; $('admCompraNota').value=''; admPintarCompras(); aviso('Factura subida');
+    $('admCompraFile').value=''; $('admCompraNota').value=''; admPintarListaCompras(); aviso('Factura subida');
   }catch(e){ const m=e&&e.message||String(e); msg.textContent=/Acción desconocida/.test(m)?'Falta actualizar el Apps Script de Administración':m; }
   ok.disabled=false; ok.textContent='Subir';
 };
