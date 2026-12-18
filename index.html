@@ -815,7 +815,9 @@ function aplicarInicio(ini){
 }
 // Arranque rápido: pinta al momento lo último que se cargó y lo actualiza por detrás
 let iniGuardado=null; try{ iniGuardado=JSON.parse(leer('cacheInicio')||'null'); }catch(e){}
-if(iniGuardado&&iniGuardado.ini){ if(iniGuardado.tiposData) tiposData=iniGuardado.tiposData; aplicarInicio(iniGuardado.ini); }
+// (se pinta en cuanto termina de cargar todo el código: si se hace aquí mismo, falla porque aún faltan
+//  variables de más abajo y se quedan sin funcionar los botones de abajo, el selector y Cerrar sesión)
+setTimeout(()=>{ try{ if(iniGuardado&&iniGuardado.ini){ if(iniGuardado.tiposData) tiposData=iniGuardado.tiposData; aplicarInicio(iniGuardado.ini); } }catch(e){ console.error(e); } },0);
 llamar('getInicio',[],ini=>{
   const nuevo=JSON.stringify(ini); guardar('cacheInicio',JSON.stringify({ini,tiposData}));
   if(!iniGuardado||JSON.stringify(iniGuardado.ini)!==nuevo) aplicarInicio(ini);
