@@ -6,7 +6,7 @@ const BASE = ['./', './index.html', './config.js', './manifest.json', './icono-1
 const EXTERNOS = ['https://cdnjs.cloudflare.com/'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
