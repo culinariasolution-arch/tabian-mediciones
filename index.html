@@ -315,6 +315,22 @@
   .adm-recargar{border:0;background:none;color:var(--gris);font:inherit;font-size:13px;font-weight:700;padding:4px 0;cursor:pointer;justify-self:end}
   .certInfo{margin:8px 0 0;font-size:13px;color:var(--gris);font-weight:600}
   .certInfo.cerrada{color:var(--ok)}
+  /* ======= DÍA ======= */
+  #secDia .chips .chip{min-height:46px}
+  .dHero{background:var(--negro);color:#fff;border-radius:16px;padding:18px 16px 14px;margin-top:12px}
+  .dHero small{font-size:13px;color:#c9c9ce;display:block}
+  .dHero strong{display:block;font-size:42px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .dBar{display:flex;gap:8px;height:128px;align-items:flex-end;margin-top:12px}
+  .dBar button{flex:1;min-width:0;height:100%;border:0;background:none;padding:0;color:#d6d6da;font:inherit;font-size:13px;display:flex;flex-direction:column;justify-content:flex-end;text-align:center}
+  .dBar i{display:block;background:#6d6d73;border-radius:6px 6px 0 0;margin:3px 0}
+  .dBar .on{color:#fff;font-weight:800}.dBar .on i{background:var(--rojo)}
+  .dNota{font-size:13px;color:#6b6b70;margin:0 0 8px;line-height:1.4}
+  .dCab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:22px 0 4px}
+  .dCab b{font-size:19px}.dCab b:last-child{white-space:nowrap}
+  .dCard{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:14px;margin-bottom:10px}
+  .dMes{height:12px;border-radius:9px;background:var(--linea);overflow:hidden;margin:10px 0 8px}.dMes i{display:block;height:100%;background:var(--rojo)}
+  .dPase{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--linea);font-size:14px}
+  .dPase small{display:block;color:#6b6b70;font-size:13px}
   .btnDossier{display:block;text-align:center;text-decoration:none;margin-top:30px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -325,8 +341,28 @@
   <span id="cabTit">TRABAJO</span>
 </header>
 <main>
-  <div class="segTrab" id="segTrab"><button class="on" data-s="secMed">Medición</button><button data-s="secPar">Partes</button><button data-s="secOf">Oferta</button></div>
-  <div class="secTabs"><button class="on" data-s="secMed">MEDICIÓN</button><button data-s="secOf">OFERTA</button><button data-s="secPar">PARTES</button><button data-s="secObr">OBRAS</button><button class="tabAdm" data-s="secAdm" hidden>ADMIN.</button></div>
+  <div class="segTrab" id="segTrab"><button data-s="secDia">Día</button><button class="on" data-s="secMed">Medición</button><button data-s="secPar">Partes</button><button data-s="secOf">Oferta</button></div>
+  <div class="secTabs"><button data-s="secDia">DÍA</button><button class="on" data-s="secMed">MEDICIÓN</button><button data-s="secOf">OFERTA</button><button data-s="secPar">PARTES</button><button data-s="secObr">OBRAS</button><button class="tabAdm" data-s="secAdm" hidden>ADMIN.</button></div>
+  <div class="sec" id="secDia">
+    <div class="dHero"><small id="dSemTit">Esta semana</small><strong id="dSem">…</strong><small id="dSemTxt"></small><div class="dBar" id="dBar"></div></div>
+    <div class="dCab"><b id="dDia"></b><b id="dDiaE"></b></div>
+    <p class="dNota" id="dDiaTxt"></p>
+    <div id="dLineas"></div>
+    <div class="dCard">
+      <label for="dFec" style="margin-top:0">DÍA</label><input id="dFec" type="date">
+      <label for="dObra">OBRA</label><select id="dObra"><option value="">Cargando obras…</option></select>
+      <label>TRABAJO</label><div class="chips" id="dTipos"></div>
+      <div class="medidas" id="dMed"><div><label for="dLargo">LARGO (m)</label><input id="dLargo" inputmode="decimal" placeholder="0,00" autocomplete="off"></div><div class="x" id="dPor">×</div><div id="dAltoBox"><label for="dAlto">ALTO (m)</label><input id="dAlto" inputmode="decimal" placeholder="0,00" autocomplete="off"></div></div>
+      <div class="dos"><div><label for="dPrecio" id="dPrecioLbl">PRECIO (€/m²)</label><input id="dPrecio" inputmode="decimal" placeholder="0,00" autocomplete="off"></div><div><label for="dZona">ZONA (OPCIONAL)</label><input id="dZona" list="listaZonas" placeholder="Planta 1ª" autocomplete="off"></div></div>
+      <label>QUIÉN</label><div class="chips" id="dQuien"></div>
+      <button class="btn" id="dAdd" disabled>AÑADIR</button>
+    </div>
+    <div class="dCard"><label style="margin-top:0">¿ALGO OS HA FRENADO?</label><div class="chips" id="dFrenos"></div></div>
+    <h2 id="dMesTit">ESTE MES</h2>
+    <div class="dCard"><b style="font-size:26px" id="dMesE"></b><div class="dMes"><i id="dMesB"></i></div><p class="dNota" id="dMesTxt"></p><div id="dPases"></div></div>
+    <h2>PROGRESO DEL APRENDIZ</h2>
+    <div class="dCard" id="dApr"></div>
+  </div>
   <div class="sec ver" id="secMed">
   <label for="obra">OBRA</label>
   <select id="selObra"><option value="">Cargando obras…</option></select>
@@ -683,6 +719,7 @@ function pintarTipos(lista){
   });
   const a=document.createElement('button'); a.className='chip mas'; a.textContent='+ Añadir tipo'; a.onclick=()=>abrirNuevoTipo(); $('tipos').appendChild(a);
   if(typeof pintarChipsOferta==='function') pintarChipsOferta();
+  if(dListo){ dSugerir(); pintarDia(); }
 }
 function abrirNuevoTipo(){ $('ntNombre').value=''; $('ntPrecio').value=''; $('ntUnidad').value='m²'; $('capaTipo').classList.add('ver'); setTimeout(()=>$('ntNombre').focus(),50); }
 async function guardarTipo(){
@@ -944,6 +981,7 @@ $('ntGuardar').onclick=guardarTipo;
 document.querySelectorAll('.secTabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.secTabs button').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('ver',s.id===b.dataset.s));
+  if(b.dataset.s==='secDia') abrirDia();
   if(b.dataset.s==='secOf') abrirOferta();
   if(b.dataset.s==='secPar') abrirPartes();
   if(b.dataset.s==='secObr') abrirObras();
@@ -951,7 +989,7 @@ document.querySelectorAll('.secTabs button').forEach(b=>b.onclick=()=>{
   navSync(b.dataset.s);
 });
 // ---- barra de abajo (Trabajo · Administración · Obras) y selector de Trabajo ----
-const TRAB=['secMed','secPar','secOf']; let ultTrab='secMed';
+const TRAB=['secDia','secMed','secPar','secOf']; let ultTrab='secDia';
 function navSync(sec){
   if(TRAB.includes(sec)) ultTrab=sec;
   const n=TRAB.includes(sec)?'trab':sec;
@@ -1273,7 +1311,7 @@ async function guardarEncargado(obra,nom,cargo){ // guarda el encargado si la ob
 }
 async function abrirObras(){
   $('obFicha').style.display='none'; $('obLista').style.display='block';
-  try{ await Promise.all([leerFilas(),leerPartes(),cargarObrasData(),(async()=>{obOfertas=(await tool('get_values',{range:'Ofertas!A2:J'})).values||[];})(),(async()=>{obActas=(await tool('get_values',{range:'Actas!A2:J'})).values||[];})()]);
+  try{ await Promise.all([leerFilas(),leerPartes(),leerDia(),cargarObrasData(),(async()=>{obOfertas=(await tool('get_values',{range:'Ofertas!A2:J'})).values||[];})(),(async()=>{obActas=(await tool('get_values',{range:'Actas!A2:J'})).values||[];})()]);
     pintarListaObras(); if(obActual) pintarFicha(obActual);
   }catch(e){ $('obLista').innerHTML='<div class="vacio">No se pudieron cargar las obras: '+esc(e&&e.message||e)+'</div>'; }
 }
@@ -1320,11 +1358,12 @@ $('obGuardar').onclick=async()=>{ const b=$('obGuardar'); b.disabled=true; b.tex
 function filasDeObra(o){ return {Registro:filas.map((r,i)=>String(r[2]||'')===o?i:-1).filter(i=>i>=0),
   Partes:pFilas.map((r,i)=>String(r[2]||'')===o?i:-1).filter(i=>i>=0),
   Actas:obActas.map((r,i)=>String(r[1]||'')===o?i:-1).filter(i=>i>=0),
+  Dia:dFilas.map((l,i)=>l.obra===o?i:-1).filter(i=>i>=0),
   Obras:obFilas.map((r,i)=>String(r[0]||'')===o?i:-1).filter(i=>i>=0)}; }
 async function borrarObra(o){
-  await Promise.all([leerFilas(),leerPartes(),cargarObrasData(),(async()=>{obActas=(await tool('get_values',{range:'Actas!A2:J'})).values||[];})()]);
+  await Promise.all([leerFilas(),leerPartes(),leerDia(),cargarObrasData(),(async()=>{obActas=(await tool('get_values',{range:'Actas!A2:J'})).values||[];})()]);
   const f=filasDeObra(o);
-  for(const hoja of ['Registro','Partes','Actas','Obras']){
+  for(const hoja of ['Registro','Partes','Actas','Dia','Obras']){
     // de abajo arriba, para que no se muevan las filas que quedan por borrar
     for(const i of f[hoja].slice().sort((a,b)=>b-a)){
       const marca='BORRAR-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
@@ -1337,7 +1376,7 @@ async function borrarObra(o){
   try{ pintarObras(leer('obra')); }catch(e){}
 }
 $('obBorrar').onclick=()=>{ const o=obActual, f=filasDeObra(o);
-  $('obConfTxt').textContent='Se borrarán de «'+o+'»: '+f.Registro.length+' medidas, '+f.Partes.length+' partes de horas, '+f.Actas.length+' actas y los datos de la obra.';
+  $('obConfTxt').textContent='Se borrarán de «'+o+'»: '+f.Registro.length+' medidas, '+f.Dia.length+' apuntes de Día, '+f.Partes.length+' partes de horas, '+f.Actas.length+' actas y los datos de la obra.';
   $('obBorrar').style.display='none'; $('obConf').style.display='block'; $('obConf').scrollIntoView({behavior:'smooth',block:'center'}); };
 $('obBorrarNo').onclick=()=>{ $('obConf').style.display='none'; $('obBorrar').style.display='block'; };
 $('obBorrarSi').onclick=async()=>{ const b=$('obBorrarSi'), o=obActual; b.disabled=true; b.textContent='BORRANDO…';
@@ -1348,6 +1387,101 @@ function irSeccion(s){ document.querySelector('.secTabs button[data-s="'+s+'"]')
 $('obMedir').onclick=()=>{ irSeccion('secMed'); if(!obrasLista.includes(obActual)) obrasLista.push(obActual); pintarObras(obActual); };
 $('obParte').onclick=async()=>{ irSeccion('secPar'); setTimeout(()=>{ pintarObrasPartes(obActual); pintarHistorial(); },50); };
 $('obOferta').onclick=()=>{ irSeccion('secOf'); $('oObra').value=obActual; const d=obrasData[obActual]||{}; if(d.cliente) $('oCliente').value=d.cliente; };
+
+// ======= DÍA (lo hecho cada jornada) =======
+// Hoja "Dia": ID, Fecha, Obra, Tipo, Zona, Largo, Alto, Cantidad, Precio, Quién, Frenos
+// Los frenos de un día van en una fila propia con ID "freno-AAAA-MM-DD".
+// Lo de aquí es un borrador: solo cuenta como medido al pasarlo a Medición, donde la línea lleva el ID "dia-<id>".
+let dFilas=[], dTipo=leer('dTipo'), dQ='Los dos', dCoste=250, dObj=380, dOcupado=false, dListo=false;
+const D_QUIEN=['Los dos','Solo el aprendiz','Solo yo'], D_FRENOS=['Replanteo','Falta material','Lluvia','Otro gremio','Otro'], D_DIAS=21;
+const isoDe=f=>f.getFullYear()+'-'+pad2(f.getMonth()+1)+'-'+pad2(f.getDate());
+const deIso=s=>{ const [y,m,d]=String(s).split('-').map(Number); return new Date(y,m-1,d); };
+const eur0=n=>Math.round(n).toLocaleString('es-ES',{useGrouping:'always'})+' €';
+const dNum=n=>(n||0).toLocaleString('es-ES',{maximumFractionDigits:2});
+const dFecha=()=>$('dFec').value||fechaISOhoy();
+function dFilaA(r){ let f=String(r[1]||''); const m=f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if(m) f=m[3]+'-'+pad2(m[2])+'-'+pad2(m[1]);
+  const cant=num(r[7])||0, precio=num(r[8])||0;
+  return {id:String(r[0]||''),fecha:f,obra:String(r[2]||''),tipo:String(r[3]||''),zona:String(r[4]||''),largo:num(r[5])||0,alto:num(r[6])||0,cant,precio,eur:r2(cant*precio),quien:String(r[9]||''),frenos:String(r[10]||'').split(', ').filter(Boolean)}; }
+async function leerDia(){ dFilas=((await tool('get_values',{range:'Dia!A2:K'})).values||[]).map(dFilaA); }
+const dTrab=()=>dFilas.filter(l=>l.id&&!l.id.startsWith('freno-'));
+const dPasada=l=>filas.some(r=>String(r[0])==='dia-'+l.id);
+const dSuma=ls=>ls.reduce((s,l)=>s+l.eur,0);
+const dEsLadrillo=t=>/ladrillo|termoarcilla|bloque/i.test(t);
+function dSemana(iso){ const f=deIso(iso), n=(f.getDay()+6)%7; return [0,1,2,3,4,5,6].map(i=>isoDe(new Date(f.getFullYear(),f.getMonth(),f.getDate()-n+i))); }
+async function abrirDia(){
+  if(!$('dFec').value) $('dFec').value=fechaISOhoy();
+  pintarDia();
+  try{
+    const aj=tool('get_values',{range:'Ajustes!B3:B4'}).then(v=>{ v=v.values||[]; const a=num((v[0]||[])[0]), b=num((v[1]||[])[0]); if(a>0) dCoste=a; if(b>0) dObj=b; }).catch(()=>{});
+    await Promise.all([leerDia(),leerFilas(),leerActasMed(),cargarObrasData(),aj]);
+    dListo=true; dPintarObras(); dSugerir(); pintarDia();
+  }catch(e){ if(!dListo) $('dSemTxt').textContent='No se ha podido cargar. Toca Día para reintentar.'; aviso('Error: '+(e&&e.message||e)); }
+}
+function dPintarObras(){ const s=$('dObra'), v=s.value||leer('dObra');
+  const os=todasObras().filter(o=>(obrasData[o]||{}).estado!=='Terminada').sort((a,b)=>a.localeCompare(b,'es'));
+  s.innerHTML='<option value="">Elige una obra…</option>'+os.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join(''); if(os.includes(v)) s.value=v; }
+const dMl=()=>dTipo&&unidadDe(dTipo)!=='m²';
+function dSugerir(){ const p=precioSugerido(dTipo,$('dObra').value); $('dPrecio').value=p>0?String(p).replace('.',','):''; dComprobar(); }
+function dCalc(){ const l=num($('dLargo').value), a=dMl()?1:num($('dAlto').value), p=num($('dPrecio').value)||0; const c=l>0&&a>0?r2(l*a):0; return {l,a,p,c,e:r2(c*p)}; }
+function dComprobar(){ const x=dCalc(), u=dTipo?unidadDe(dTipo):'m²'; $('dPrecioLbl').textContent='PRECIO (€/'+u+')';
+  $('dAltoBox').style.display=$('dPor').style.display=dMl()?'none':'';
+  $('dAdd').disabled=dOcupado||!dListo||!dTipo||!$('dObra').value||!(x.c>0);
+  $('dAdd').textContent=dOcupado?'GUARDANDO…':x.c>0?'AÑADIR '+dNum(x.c)+' '+u+(x.p>0?' · '+eur0(x.e):''):'AÑADIR'; }
+function dChips(id,lista,activo,fn){ const c=$(id); c.innerHTML=''; lista.forEach(t=>{ const b=document.createElement('button'), on=activo(t); b.type='button'; b.className='chip'+(on?' on':''); b.setAttribute('aria-pressed',on); b.textContent=t; b.onclick=()=>fn(t); c.appendChild(b); }); }
+function pintarDia(){
+  const f=dFecha(), hoyI=fechaISOhoy(), tr=dTrab(), sem=dSemana(f), porDia=d=>dSuma(tr.filter(l=>l.fecha===d));
+  const ver=sem.filter((d,i)=>i<5||porDia(d)>0||d===f), vals=ver.map(porDia), tot=sem.reduce((s,d)=>s+porDia(d),0), max=Math.max(dObj*1.3,...vals), objS=dObj*5;
+  $('dSemTit').textContent=sem.includes(hoyI)?'Esta semana':'Semana del '+fechaES(sem[0]);
+  if(dListo){ $('dSem').textContent=eur0(tot); $('dSemTxt').textContent=tot>=objS?'Objetivo de '+eur0(objS)+' conseguido':'Objetivo: '+eur0(objS)+'. Faltan '+eur0(objS-tot)+'.'; }
+  $('dBar').innerHTML=''; ver.forEach((d,i)=>{ const b=document.createElement('button'); b.type='button'; b.className=d===f?'on':''; b.setAttribute('aria-label',fechaES(d)+', '+eur0(vals[i]));
+    b.innerHTML=(vals[i]?Math.round(vals[i]):'')+`<i style="height:${Math.round(vals[i]/max*80)}px"></i><span>${'LMXJVSD'[sem.indexOf(d)]}</span>`; b.onclick=()=>{ $('dFec').value=d; pintarDia(); }; $('dBar').appendChild(b); });
+  const ls=tr.filter(l=>l.fecha===f), h=dSuma(ls);
+  $('dDia').textContent=f===hoyI?'Hoy':deIso(f).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()); $('dDiaE').textContent=dListo?eur0(h):'';
+  $('dDiaTxt').textContent=!dListo?'Cargando…':!ls.length?'Todavía no hay nada apuntado.':h>=dObj?'Objetivo del día cumplido.':h>=dCoste?'Costes cubiertos. Al objetivo de '+eur0(dObj)+' le faltan '+eur0(dObj-h)+'.':'Para cubrir costes ('+eur0(dCoste)+') faltan '+eur0(dCoste-h)+'.';
+  $('dLineas').innerHTML=''; ls.forEach(l=>{ const d=document.createElement('div'), u=unidadDe(l.tipo), pas=dPasada(l); d.className='linea';
+    d.innerHTML=`<div class="info"><div class="t"></div><div class="z"></div><div class="m">${u==='m²'?dNum(l.largo)+' × '+dNum(l.alto)+' = ':''}${dNum(l.cant)} ${esc(u)} · ${esc(l.quien)}${pas?' · En Medición':''}</div></div><div class="v">${l.precio>0?eur0(l.eur):'Sin precio'}</div>${pas?'':'<button aria-label="Borrar">✕</button>'}`;
+    d.querySelector('.t').textContent=l.tipo; d.querySelector('.z').textContent=l.obra+(l.zona?' · '+l.zona:'');
+    const bt=d.querySelector('button'); if(bt) bt.onclick=()=>{ if(!bt.dataset.ok){ bt.dataset.ok=1; bt.textContent='¿Borrar?'; bt.style.cssText='color:#C62828;font-size:14px'; setTimeout(()=>{ bt.dataset.ok=''; bt.textContent='✕'; bt.style.cssText=''; },2500); return; } dHacer(async()=>{ await api_('borrar_fila',{hoja:'Dia',id:l.id}); await leerDia(); aviso('Borrado'); }); };
+    $('dLineas').appendChild(d); });
+  dChips('dTipos',tiposData.map(x=>x.nombre),t=>t===dTipo,t=>{ dTipo=t; guardar('dTipo',t); dSugerir(); pintarDia(); });
+  dChips('dQuien',D_QUIEN,t=>t===dQ,t=>{ dQ=t; pintarDia(); });
+  const fr=dFilas.find(l=>l.id==='freno-'+f), act=fr?fr.frenos:[];
+  dChips('dFrenos',D_FRENOS,t=>act.includes(t),t=>dGuardarFreno(f,act.includes(t)?act.filter(x=>x!==t):[...act,t]));
+  // mes
+  const mes=f.slice(0,7), lm=tr.filter(l=>l.fecha.startsWith(mes)), dm=new Set(dFilas.filter(l=>l.fecha.startsWith(mes)&&(l.cant>0||l.frenos.length)).map(l=>l.fecha)).size, tm=dSuma(lm), om=dObj*D_DIAS;
+  $('dMesTit').textContent=certDeMes(mes).toUpperCase(); $('dMesE').textContent=eur0(tm); $('dMesB').style.width=Math.min(100,tm/om*100)+'%';
+  const bajas={}; dFilas.filter(l=>l.fecha.startsWith(mes)).forEach(l=>l.frenos.forEach(x=>bajas[x]=(bajas[x]||0)+1)); const bt=Object.keys(bajas).map(k=>k.toLowerCase()+' '+bajas[k]+(bajas[k]===1?' día':' días')).join(', ');
+  $('dMesTxt').textContent='Objetivo: '+eur0(om)+'. '+(dm?'Lleváis '+dm+(dm===1?' día apuntado':' días apuntados')+'; a este ritmo, '+eur0(tm/dm*D_DIAS)+' en '+D_DIAS+' días.':'Aún no hay días apuntados.')+(bt?' Os ha frenado: '+bt+'.':'');
+  $('dPases').innerHTML=''; [...new Set(lm.map(l=>l.obra))].forEach(o=>{ const pend=lm.filter(l=>l.obra===o&&!dPasada(l)), d=document.createElement('div'), cert=certDeMes(mes), cerr=!!actaDe(o,cert); d.className='dPase';
+    d.innerHTML=`<div><b></b><small>${eur0(dSuma(lm.filter(l=>l.obra===o)))} · ${!pend.length?'Todo en Medición':cerr?'La certificación ya está firmada':pend.length+(pend.length===1?' línea por pasar':' líneas por pasar')}</small></div>`; d.querySelector('b').textContent=o;
+    if(pend.length&&!cerr){ const b=document.createElement('button'); b.type='button'; b.className='adm-btn2'; b.textContent='Pasar a Medición'; b.onclick=()=>{ if(!b.dataset.ok){ b.dataset.ok=1; b.textContent='¿Seguro?'; setTimeout(()=>{ b.dataset.ok=''; b.textContent='Pasar a Medición'; },3000); return; } dPasar(o,mes); }; d.appendChild(b); }
+    $('dPases').appendChild(d); });
+  // aprendiz: media de m² de ladrillo por día, últimas 4 semanas
+  const cajas=[21,14,7,0].map(n=>{ const b=deIso(f), w=dSemana(isoDe(new Date(b.getFullYear(),b.getMonth(),b.getDate()-n))), a=tr.filter(l=>l.quien==='Solo el aprendiz'&&dEsLadrillo(l.tipo)&&unidadDe(l.tipo)==='m²'&&w.includes(l.fecha)), nd=new Set(a.map(l=>l.fecha)).size; return {w:w[0],m:nd?a.reduce((s,l)=>s+l.cant,0)/nd:0}; });
+  $('dApr').innerHTML='<p class="dNota">Media de m² de ladrillo al día que levanta él solo, por semana.</p><div style="display:grid;grid-template-columns:repeat(4,1fr);text-align:center">'+cajas.map(c=>`<div><b style="font-size:22px">${c.m?dNum(Math.round(c.m*10)/10):'–'}</b><small style="display:block;font-size:13px;color:#6b6b70">${Number(c.w.slice(8))}/${Number(c.w.slice(5,7))}</small></div>`).join('')+'</div>';
+  dComprobar();
+}
+async function dHacer(fn){ if(dOcupado) return; dOcupado=true; dComprobar(); try{ await fn(); }catch(e){ aviso('Error: '+(e&&e.message||e)); console.error(e); } dOcupado=false; pintarDia(); }
+async function dEscribir(fila){ await leerDia(); const n=dFilas.length+2; await tool('update_values',{range:'Dia!A'+n+':K'+n,values:[fila]}); await leerDia(); }
+$('dAdd').onclick=()=>dHacer(async()=>{ const x=dCalc(), o=$('dObra').value;
+  await dEscribir([(crypto.randomUUID?crypto.randomUUID():String(Date.now())),dFecha(),o,dTipo,$('dZona').value.trim(),x.l,x.a,x.c,x.p>0?x.p:'',dQ,'']);
+  guardar('dObra',o); $('dLargo').value=''; $('dAlto').value=''; aviso('Añadido'); });
+function dGuardarFreno(f,lista){ dHacer(async()=>{ await leerDia(); const i=dFilas.findIndex(l=>l.id==='freno-'+f);
+  if(i<0){ if(lista.length) await dEscribir(['freno-'+f,f,'','','','','','','','',lista.join(', ')]); return; }
+  if(lista.length) await tool('update_values',{range:'Dia!K'+(i+2)+':K'+(i+2),values:[[lista.join(', ')]]}); else await api_('borrar_fila',{hoja:'Dia',id:'freno-'+f});
+  await leerDia(); }); }
+// Copia a Medición lo que falte de esa obra y mes, en la certificación del mes. Repetirlo no duplica.
+function dPasar(o,mes){ dHacer(async()=>{ await Promise.all([leerDia(),leerFilas(),leerActasMed()]); const cert=certDeMes(mes);
+  if(actaDe(o,cert)) throw new Error('Esa certificación ya está firmada');
+  const ls=dTrab().filter(l=>l.obra===o&&l.fecha.startsWith(mes)&&!dPasada(l)); if(!ls.length){ aviso('Ya estaba todo pasado'); return; }
+  const n=filas.length+2;
+  await tool('update_values',{range:'Registro!A'+n+':M'+(n+ls.length-1),values:ls.map(l=>['dia-'+l.id,l.fecha,l.obra,l.tipo,l.zona||'Día '+fechaES(l.fecha).slice(0,5),l.largo,l.alto||1,l.cant,'',0,'[]',cert,l.precio>0?l.precio:''])});
+  await leerFilas(); if(!obrasLista.includes(o)){ obrasLista.push(o); pintarObras($('obra').value.trim()); }
+  if($('obra').value.trim()===o){ pintarCerts(o); pintarLineas(lineasDe(o)); } aviso(ls.length===1?'1 línea en Medición':ls.length+' líneas en Medición'); }); }
+$('dFec').onchange=pintarDia; $('dObra').onchange=()=>{ guardar('dObra',$('dObra').value); dSugerir(); };
+['dLargo','dAlto','dPrecio'].forEach(i=>$(i).addEventListener('input',dComprobar));
+setTimeout(()=>irSeccion('secDia'),0); // la app se abre en Día
+
 // cargar datos de obras al iniciar (para rellenar encargados)
 token().then(()=>cargarObrasData()).catch(()=>{});
 </script>
@@ -1358,7 +1492,7 @@ function esAdmin(){ return !!(sesion&&sesion.email&&(CONFIG.ADMIN_EMAILS||[]).in
 function admRefrescarTab(){
   const b=document.querySelector('.secTabs button[data-s="secAdm"]'); if(!b) return;
   b.hidden=!esAdmin(); if($('navAdm')) $('navAdm').hidden=!esAdmin();
-  if(b.hidden&&b.classList.contains('on')) irSeccion('secMed');
+  if(b.hidden&&b.classList.contains('on')) irSeccion('secDia');
 }
 async function admApi(accion,datos){
   if(!CONFIG.ADMIN_API_URL) throw new Error('Falta poner la URL del Apps Script de Administración en config.js');

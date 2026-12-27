@@ -1,7 +1,7 @@
 // Tabian · guarda la app en el móvil para que abra al instante.
 // Sirve lo guardado enseguida y descarga la versión nueva por detrás
 // (los cambios se ven la siguiente vez que se abre la app).
-const CACHE = 'tabian-v3';
+const CACHE = 'tabian-v4';
 const BASE = ['./', './index.html', './config.js', './manifest.json', './icono-180.png', './icono-192.png', './icono-512.png'];
 const EXTERNOS = ['https://cdnjs.cloudflare.com/'];
 

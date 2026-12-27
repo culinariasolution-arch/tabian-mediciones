@@ -1,6 +1,6 @@
 # Tabian · app de la empresa
 
-App web (PWA) de Tabian: Trabajo (medición, partes y oferta), Obras y Administración.
+App web (PWA) de Tabian: Trabajo (día, medición, partes y oferta), Obras y Administración.
 Publicada en https://mediciones.tabian.es
 
 - `index.html` · la app
